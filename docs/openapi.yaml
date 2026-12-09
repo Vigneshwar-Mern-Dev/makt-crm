@@ -1,0 +1,359 @@
+openapi: 3.1.0
+info:
+  title: MAKT CRM — External Voice Agent Integration API
+  version: 1.0.0
+  description: >
+    REST API for external applications (such as an AI Voice Agent) to retrieve
+    customer contact records (strictly 3 fields) and submit call outcomes back
+    to the CRM.
+servers:
+  - url: https://your-crm-domain.com/api/v1
+    description: Production CRM v1 API base URL
+security:
+  - bearerAuth: []
+  - apiKeyAuth: []
+
+paths:
+  /customers:
+    get:
+      summary: Retrieve customer records
+      description: Returns paginated customer records with only unique_id, name, and mobile_number.
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/LimitParam"
+        - $ref: "#/components/parameters/UpdatedSinceParam"
+      responses:
+        "200":
+          description: Paginated customer list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerCollectionResponse"
+              example:
+                success: true
+                data:
+                  - unique_id: "10001"
+                    name: "Arun"
+                    mobile_number: "9876543210"
+                  - unique_id: "10002"
+                    name: "Kumar"
+                    mobile_number: "9876543211"
+                pagination:
+                  page: 1
+                  limit: 50
+                  total: 2
+                  total_pages: 1
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+
+  /customers/sync:
+    get:
+      summary: Incremental customer synchronization
+      description: Paginated endpoint supporting updated_since for automatic incremental sync.
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/LimitParam"
+        - $ref: "#/components/parameters/UpdatedSinceParam"
+      responses:
+        "200":
+          description: Paginated customer list for sync
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerCollectionResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+
+  /customers/{unique_id}:
+    get:
+      summary: Retrieve one customer by unique_id
+      parameters:
+        - name: unique_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Stable CRM customer identifier
+      responses:
+        "200":
+          description: Single customer record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerRecord"
+              example:
+                unique_id: "10001"
+                name: "Arun"
+                mobile_number: "9876543210"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/CustomerNotFoundError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+
+  /call-results:
+    post:
+      summary: Submit customer call outcome
+      description: Updates an existing CRM customer record after verifying unique_id and phone_number, and appends a CallActivity audit record.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CallResultRequest"
+            example:
+              unique_id: "10001"
+              phone_number: "9876543210"
+              call_direction: "outbound"
+              call_status: "completed"
+              customer_name: "Arun"
+              customer_place: "Chennai"
+              property: "rental"
+      responses:
+        "200":
+          description: Record updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CallResultSuccessResponse"
+              example:
+                success: true
+                message: "Record updated successfully"
+                data:
+                  unique_id: "10001"
+                  call_status: "completed"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/CustomerNotFoundError"
+        "409":
+          $ref: "#/components/responses/PhoneMismatchError"
+        "429":
+          $ref: "#/components/responses/RateLimitedError"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Organization API key passed as Authorization Bearer token
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: Organization API key passed via x-api-key header
+
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    LimitParam:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+    UpdatedSinceParam:
+      name: updated_since
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
+      description: ISO-8601 timestamp to retrieve records updated at or after this time
+
+  schemas:
+    CustomerRecord:
+      type: object
+      additionalProperties: false
+      required:
+        - unique_id
+        - name
+        - mobile_number
+      properties:
+        unique_id:
+          type: string
+        name:
+          type: string
+        mobile_number:
+          type: string
+
+    PaginationMeta:
+      type: object
+      required:
+        - page
+        - limit
+        - total
+        - total_pages
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        total_pages:
+          type: integer
+
+    CustomerCollectionResponse:
+      type: object
+      required:
+        - success
+        - data
+        - pagination
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CustomerRecord"
+        pagination:
+          $ref: "#/components/schemas/PaginationMeta"
+
+    CallResultRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - unique_id
+        - phone_number
+        - call_direction
+        - call_status
+      properties:
+        unique_id:
+          type: string
+          minLength: 1
+        phone_number:
+          type: string
+          minLength: 1
+        call_direction:
+          type: string
+          enum: [inbound, outbound]
+        call_status:
+          type: string
+          enum: [completed, no_answer, busy, failed, rejected, unknown]
+        customer_name:
+          type: [string, "null"]
+        customer_place:
+          type: [string, "null"]
+        property:
+          type: [string, "null"]
+          enum: [rental, own, null]
+
+    CallResultSuccessResponse:
+      type: object
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: object
+          required:
+            - unique_id
+            - call_status
+          properties:
+            unique_id:
+              type: string
+            call_status:
+              type: string
+
+    ErrorResponse:
+      type: object
+      required:
+        - success
+        - error
+      properties:
+        success:
+          type: boolean
+          const: false
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+
+  responses:
+    ValidationError:
+      description: Invalid request data
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            success: false
+            error:
+              code: "VALIDATION_ERROR"
+              message: "Invalid request data"
+    UnauthorizedError:
+      description: Missing or invalid API credentials
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            success: false
+            error:
+              code: "UNAUTHORIZED"
+              message: "Invalid API credentials."
+    CustomerNotFoundError:
+      description: Customer record not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            success: false
+            error:
+              code: "CUSTOMER_NOT_FOUND"
+              message: "Customer record not found"
+    PhoneMismatchError:
+      description: Phone number does not match the customer record
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            success: false
+            error:
+              code: "PHONE_NUMBER_MISMATCH"
+              message: "Phone number does not match the customer record"
+    RateLimitedError:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            success: false
+            error:
+              code: "RATE_LIMITED"
+              message: "Too many requests. Please retry later."
