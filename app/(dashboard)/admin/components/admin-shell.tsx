@@ -14,6 +14,7 @@ type AdminShellProps = {
   user: {
     username: string;
     email: string;
+    isSuperAdmin?: boolean;
   };
   org?: {
     name: string;
@@ -177,6 +178,23 @@ export function AdminShell({ children, user, org, orgRole, availabilityStatus }:
           </Link>
 
           <nav className="space-y-1">
+            {user.isSuperAdmin ? (
+              <Link
+                className={[
+                  "mb-2 flex h-11 items-center gap-3 rounded-lg border px-3 text-sm font-semibold transition",
+                  pathname.startsWith("/super-admin")
+                    ? "border-amber-300/60 bg-amber-300 text-slate-950"
+                    : "border-amber-300/20 bg-amber-300/10 text-amber-200 hover:bg-amber-300/20",
+                ].join(" ")}
+                href="/super-admin"
+              >
+                <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 3 4 7v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V7l-8-4Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+                  <path d="m9.5 12 1.8 1.8 3.7-3.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span className="flex-1">Super Admin</span>
+              </Link>
+            ) : null}
             {navItems.map((item) => {
               const isActive =
                 pathname === item.href ||

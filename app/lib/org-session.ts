@@ -17,6 +17,7 @@ export type OrgContext = {
     id: string;
     username: string;
     email: string;
+    isSuperAdmin: boolean;
   };
   org: {
     id: string;
@@ -46,6 +47,7 @@ export async function requireOrgUser(): Promise<OrgContext> {
       id: true,
       username: true,
       email: true,
+      isSuperAdmin: true,
       sessionVersion: true,
       organizationId: true,
     },
@@ -88,6 +90,7 @@ export async function requireOrgUser(): Promise<OrgContext> {
       id: user.id,
       username: user.username,
       email: user.email,
+      isSuperAdmin: user.isSuperAdmin,
     },
     org: membership.organization,
     orgRole: membership.role,

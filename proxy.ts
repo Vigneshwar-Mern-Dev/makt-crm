@@ -31,7 +31,7 @@ import { NextRequest, NextResponse } from "next/server";
 const SESSION_COOKIE = "crm_session";
 
 /** Dashboard page routes that require authentication. */
-const PROTECTED_PAGE_PREFIXES = ["/admin", "/user", "/create-org"];
+const PROTECTED_PAGE_PREFIXES = ["/admin", "/user", "/create-org", "/super-admin"];
 
 /** API routes that require session-cookie authentication. */
 const PROTECTED_API_PREFIXES = [

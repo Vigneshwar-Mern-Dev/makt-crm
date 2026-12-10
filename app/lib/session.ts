@@ -146,6 +146,7 @@ export async function getCurrentUser() {
       username: true,
       email: true,
       role: true,
+      isSuperAdmin: true,
       sessionVersion: true,
     },
   });
@@ -159,7 +160,18 @@ export async function getCurrentUser() {
     username: user.username,
     email: user.email,
     role: user.role,
+    isSuperAdmin: user.isSuperAdmin,
   };
+}
+
+export async function requireSuperAdmin() {
+  const user = await requireUser();
+
+  if (!user.isSuperAdmin) {
+    redirect(user.role === "ADMIN" ? "/admin" : "/user");
+  }
+
+  return user;
 }
 
 export async function requireUser() {

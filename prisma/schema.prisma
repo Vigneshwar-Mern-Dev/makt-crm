@@ -265,6 +265,7 @@ model User {
   passwordHash   String    @map("password")
   sessionVersion Int       @default(1) @map("session_version")
   role           Role      @default(USER)
+  isSuperAdmin   Boolean   @default(false) @map("is_super_admin")
   department     String    @default("Other")
   isActive       Boolean   @default(true) @map("is_active")
   deactivatedAt  DateTime? @map("deactivated_at")
