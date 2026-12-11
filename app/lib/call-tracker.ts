@@ -209,6 +209,15 @@ export async function registerCompanyPhone(input: RegisterCompanyPhoneInput) {
     }
 
     const existingPhone = existingPhones[0];
+    const resolvedOrgId =
+      existingPhone?.organizationId ??
+      (
+        await tx.organization.findFirst({
+          orderBy: { createdAt: "asc" },
+          select: { id: true },
+        })
+      )?.id ??
+      null;
 
     if (existingPhone) {
       return tx.companyPhone.update({
@@ -220,6 +229,7 @@ export async function registerCompanyPhone(input: RegisterCompanyPhoneInput) {
           authTokenHash,
           isActive: true,
           lastSeenAt: new Date(),
+          ...(existingPhone.organizationId ? {} : resolvedOrgId ? { organizationId: resolvedOrgId } : {}),
         },
       });
     }
@@ -232,6 +242,7 @@ export async function registerCompanyPhone(input: RegisterCompanyPhoneInput) {
         authTokenHash,
         isActive: true,
         lastSeenAt: new Date(),
+        organizationId: resolvedOrgId,
       },
     });
   }, { maxWait: 10000, timeout: 15000 });
@@ -486,7 +497,7 @@ export async function ingestCallEvent(input: CallTrackerEventInput) {
 
     const existingLead = await tx.callLead.findUnique({
       where: { phone: effectiveCallerNumber },
-      select: { id: true },
+      select: { id: true, organizationId: true },
     });
 
     const lead = await tx.callLead.upsert({
@@ -494,6 +505,9 @@ export async function ingestCallEvent(input: CallTrackerEventInput) {
       update: {
         lastCompanyPhone: companyPhone.phoneNumber,
         localContactName: cleanText(input.localContactName) || undefined,
+        ...(existingLead?.organizationId || !companyPhone.organizationId
+          ? {}
+          : { organizationId: companyPhone.organizationId }),
       },
       create: {
         phone: effectiveCallerNumber,
@@ -592,6 +606,7 @@ export async function ingestCallEvent(input: CallTrackerEventInput) {
             companyPhoneId: companyPhone.id,
             callerNumber: effectiveCallerNumber,
             leadId: lead.id,
+            organizationId: companyPhone.organizationId,
             callDirection: input.callDirection,
             firstRingAt: input.occurredAt,
             answeredAt,
@@ -613,6 +628,7 @@ export async function ingestCallEvent(input: CallTrackerEventInput) {
         localSessionId,
         companyPhoneId: companyPhone.id,
         sessionId: session.id,
+        organizationId: companyPhone.organizationId,
         callerNumber: effectiveCallerNumber,
         eventType: input.eventType,
         callDirection: input.callDirection,
