@@ -6,15 +6,18 @@ import { pickWhatsAppAccount, pickWhatsAppAccountForCall } from "./whatsapp-acco
 
 const ANSWERED_TEMPLATE = `{Hi|Hello|வணக்கம்} {{name}}! 🙏
 
-{Thank you for speaking with *MAKT Solutions Pvt Ltd* about the ATM Franchise.|MAKT Solutions Pvt Ltd-ஐ தொடர்பு கொண்டு ATM Franchise பற்றி பேசியதற்கு நன்றி.}
+{Thank you for speaking with *MAKT Solutions Pvt Ltd* about the *EPS ATM Franchise*.|MAKT Solutions Pvt Ltd-ஐ தொடர்பு கொண்டு *EPS ATM Franchise* பற்றி பேசியதற்கு நன்றி.}
 
-{We have attached our *ATM Franchise Brochure (PDF)* with investment & monthly return details.|முதலீடு மற்றும் வருமான விவரங்களுடன் கூடிய *ATM Franchise Brochure* இணைக்கப்பட்டுள்ளது.} 📎
+{We have attached our *Brochure (PDF)* and *Intro Video* with full details below:|முழு விவரங்களுடன் கூடிய *Brochure (PDF)* மற்றும் *Intro Video* கீழே இணைக்கப்பட்டுள்ளது:} 📎
+• *Plan A (Full Shop):* ₹1,65,000
+• *Plan B (Shop in Shop):* ₹1,15,000
+• *Website:* https://ownatm.in
 
 {To check location eligibility & book a callback (takes 30 seconds), please submit your details here:|உங்கள் இடத்தின் தகுதியை சரிபார்க்க கீழே உள்ள பாதுகாப்பான லிங்கில் விவரங்களை பதிவு செய்யுங்கள்:}
 {{formLink}}
 
-✅ *Registered Company:* MAKT Solutions Pvt Ltd
-📞 {Need help? Reply *TALK* for a callback or *OFFICE* for our location.|உதவிக்கு *TALK* அல்லது முகவரிக்கு *OFFICE* என reply செய்யவும்.}
+✅ *Support:* 9585888319 / 8883335553
+📞 {Reply *TALK* for a callback or *OFFICE* for our location.|உதவிக்கு *TALK* அல்லது முகவரிக்கு *OFFICE* என reply செய்யவும்.}
 
 _Reply STOP anytime to opt out._`;
 
@@ -22,12 +25,15 @@ const MISSED_TEMPLATE = `{Hi|Hello|வணக்கம்} {{name}}! 🙏
 
 {Sorry we missed your call at *MAKT Solutions Pvt Ltd*!|MAKT Solutions Pvt Ltd-ல் உங்கள் அழைப்பை எடுக்க முடியாததற்கு மன்னிக்கவும்!}
 
-{We have attached our *ATM Franchise Brochure (PDF)* with full details below.|முழு விவரங்களுடன் கூடிய *ATM Franchise Brochure* கீழே இணைக்கப்பட்டுள்ளது.} 📎
+{We have attached our *EPS ATM Franchise Brochure (PDF)* and *Intro Video* with full details below:|முழு விவரங்களுடன் கூடிய *EPS ATM Franchise Brochure (PDF)* மற்றும் *Intro Video* கீழே இணைக்கப்பட்டுள்ளது:} 📎
+• *Plan A (Full Shop):* ₹1,65,000
+• *Plan B (Shop in Shop):* ₹1,15,000
+• *Website:* https://ownatm.in
 
 {Please share your city & space details here so our team can call you back with availability:|எங்கள் குழு உங்களை விரைவில் தொடர்பு கொள்ள கீழே உள்ள லிங்கில் உங்கள் விவரங்களை பதிவு செய்யவும்:}
 {{formLink}}
 
-✅ *Registered Company:* MAKT Solutions Pvt Ltd
+✅ *Support:* 9585888319 / 8883335553
 📞 {Reply *TALK* for an urgent callback or *OFFICE* for our location.|உடனடி அழைப்புக்கு *TALK* அல்லது முகவரிக்கு *OFFICE* என reply செய்யவும்.}
 
 _Reply STOP anytime to opt out._`;
