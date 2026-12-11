@@ -5,10 +5,10 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   return NextResponse.json({
     ok: true,
-    latestVersion: "3.2",
-    versionCode: 7,
+    latestVersion: "3.3",
+    versionCode: 8,
     downloadUrl: "https://crm.planle.com/downloads/makt-tracker.apk",
-    changelog: "Planle CRM v3.2: Post-call 1-tap Quick Tag & Note notification (Interested, Callback, Rental, Own, Not Interested, Wrong #) synced directly to CRM.",
+    changelog: "Planle CRM v3.3: Safe release build (disabled aggressive R8 shrinking to fix launch crashes) + V1/V2/V3 APK signing.",
     mandatory: false,
   });
 }
