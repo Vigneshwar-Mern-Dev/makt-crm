@@ -5,10 +5,10 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   return NextResponse.json({
     ok: true,
-    latestVersion: "3.0",
-    versionCode: 5,
+    latestVersion: "3.1",
+    versionCode: 6,
     downloadUrl: "https://crm.planle.com/downloads/makt-tracker.apk",
-    changelog: "Planle CRM v3.0: High-speed auto-sync, dual V1+V2 security signing, daily talk-time analytics, and instant customer redial.",
+    changelog: "Planle CRM v3.1: Android 15 dataSync 6-hour timeout fix with automatic JobScheduler handoff, plus improved background sync reliability.",
     mandatory: false,
   });
 }
