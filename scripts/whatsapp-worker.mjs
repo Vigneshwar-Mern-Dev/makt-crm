@@ -448,10 +448,24 @@ async function sendNextLead() {
 
     await withTimeout(client.sendMessage(chatId, outbox.lead.message), 60000, "sendMessage timed out");
     if (outbox.lead.attachBrochure || shouldAttachBrochure(outbox.lead.message)) {
+      const publicMediaBase = (process.env.CRM_PUBLIC_URL || "https://crm.planle.com").replace(/\/$/, "");
+      let brochureSent = false;
+      let videoSent = false;
+
       if (BROCHURE_PATH && fs.existsSync(BROCHURE_PATH)) {
         try {
           const media = MessageMedia.fromFilePath(BROCHURE_PATH);
-          await withTimeout(client.sendMessage(chatId, media), 60000, "sendBrochure timed out");
+          media.filename = "EPS-ATM-Franchise-Brochure.pdf";
+          await withTimeout(
+            client.sendMessage(chatId, media, {
+              sendSeen: false,
+              sendMediaAsDocument: true,
+              caption: "EPS ATM Franchise Brochure (PDF)",
+            }),
+            60000,
+            "sendBrochure timed out",
+          );
+          brochureSent = true;
           console.log(`[worker] Attached brochure (${path.basename(BROCHURE_PATH)}) for ${outbox.lead.phone}.`);
         } catch (mediaErr) {
           console.warn("[worker] Brochure attachment failed (text already sent):", mediaErr.message);
@@ -460,10 +474,37 @@ async function sendNextLead() {
       if (VIDEO_PATH && fs.existsSync(VIDEO_PATH)) {
         try {
           const video = MessageMedia.fromFilePath(VIDEO_PATH);
-          await withTimeout(client.sendMessage(chatId, video), 90000, "sendVideo timed out");
+          video.filename = "EPS-ATM-Franchise-Intro.mp4";
+          await withTimeout(
+            client.sendMessage(chatId, video, {
+              sendSeen: false,
+              caption: "EPS ATM Franchise Intro Video",
+            }),
+            90000,
+            "sendVideo timed out",
+          );
+          videoSent = true;
           console.log(`[worker] Attached video (${path.basename(VIDEO_PATH)}) for ${outbox.lead.phone}.`);
         } catch (videoErr) {
           console.warn("[worker] Video attachment failed (text already sent):", videoErr.message);
+        }
+      }
+
+      if (!brochureSent || !videoSent) {
+        const fallbackLines = [];
+        if (!brochureSent && BROCHURE_PATH && fs.existsSync(BROCHURE_PATH)) {
+          fallbackLines.push(`📄 *Brochure (PDF):* ${publicMediaBase}/media/brochure.pdf`);
+        }
+        if (!videoSent && VIDEO_PATH && fs.existsSync(VIDEO_PATH)) {
+          fallbackLines.push(`🎥 *Intro Video:* ${publicMediaBase}/media/intro.mp4`);
+        }
+        if (fallbackLines.length > 0) {
+          await withTimeout(
+            client.sendMessage(chatId, fallbackLines.join("\n"), { sendSeen: false }),
+            30000,
+            "sendMediaLinks timed out",
+          ).catch(() => {});
+          console.log(`[worker] Sent direct brochure/video links fallback for ${outbox.lead.phone}.`);
         }
       }
     }
