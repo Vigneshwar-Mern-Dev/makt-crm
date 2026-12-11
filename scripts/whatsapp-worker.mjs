@@ -3,13 +3,36 @@ import path from "node:path";
 import process from "node:process";
 import "dotenv/config";
 import pkg from "whatsapp-web.js";
-const { Client, LocalAuth } = pkg;
+const { Client, LocalAuth, MessageMedia } = pkg;
 
 const CRM_BASE_URL = process.env.CRM_BASE_URL || "http://127.0.0.1:3000";
 const BRIDGE_TOKEN = process.env.WHATSAPP_BRIDGE_TOKEN;
 const ACCOUNT_ID = process.env.WHATSAPP_ACCOUNT_ID || undefined;
 const POLL_MS = Number.parseInt(process.env.WHATSAPP_POLL_MS || "10000", 10);
 const SEND_TYPING = process.env.WHATSAPP_SEND_TYPING !== "false";
+const READY_WATCHDOG_MS = Number.parseInt(process.env.WHATSAPP_READY_WATCHDOG_MS || "90000", 10);
+const BROCHURE_PATH =
+  process.env.WHATSAPP_BROCHURE_PATH || path.join(process.cwd(), "public", "media", "brochure.pdf");
+
+let readyWatchdogTimer = null;
+
+function clearReadyWatchdog() {
+  if (readyWatchdogTimer) {
+    clearTimeout(readyWatchdogTimer);
+    readyWatchdogTimer = null;
+  }
+}
+
+function shouldAttachBrochure(messageText) {
+  if (!BROCHURE_PATH || !fs.existsSync(BROCHURE_PATH)) return false;
+  const text = String(messageText || "").toLowerCase();
+  return (
+    text.includes("brochure") ||
+    text.includes("details") ||
+    text.includes("விவரங்கள்") ||
+    text.includes("திட்டம்")
+  );
+}
 
 if (!BRIDGE_TOKEN) {
   console.error("WHATSAPP_BRIDGE_TOKEN is required.");
@@ -206,6 +229,7 @@ async function handleReconnect(reason = "Connection lost") {
 
 client.on("qr", async (qr) => {
   ready = false;
+  clearReadyWatchdog();
   console.log("QR received. Open /admin/whatsapp and scan it.");
   await postBridge({ status: "QR_REQUIRED", qrCodeData: qr, lastError: null });
 });
@@ -217,10 +241,20 @@ client.on("loading_screen", (percent, message) => {
 client.on("authenticated", async () => {
   console.log("WhatsApp authenticated.");
   await postBridge({ status: "CONNECTING", qrCodeData: null, lastError: null });
+  clearReadyWatchdog();
+  readyWatchdogTimer = setTimeout(async () => {
+    if (!ready) {
+      const msg = `Stuck after authentication (ready not received within ${Math.round(READY_WATCHDOG_MS / 1000)}s). Auto-restarting worker...`;
+      console.error("[watchdog]", msg);
+      await postBridge({ status: "ERROR", lastError: msg }).catch(() => {});
+      handleReconnect(msg);
+    }
+  }, READY_WATCHDOG_MS);
 });
 
 client.on("ready", async () => {
   ready = true;
+  clearReadyWatchdog();
   reconnectAttempts = 0; // Reset reconnection attempts on successful connection
   const info = client.info;
   console.log("WhatsApp ready.");
@@ -234,6 +268,7 @@ client.on("ready", async () => {
 
 client.on("disconnected", async (reason) => {
   ready = false;
+  clearReadyWatchdog();
   console.error("WhatsApp disconnected:", reason);
   await postBridge({ status: "DISCONNECTED", lastError: String(reason || "") }).catch(() => {});
   handleReconnect(String(reason || "Disconnected"));
@@ -407,6 +442,17 @@ async function sendNextLead() {
     }
 
     await withTimeout(client.sendMessage(chatId, outbox.lead.message), 60000, "sendMessage timed out");
+    if (outbox.lead.attachBrochure || shouldAttachBrochure(outbox.lead.message)) {
+      try {
+        if (fs.existsSync(BROCHURE_PATH)) {
+          const media = MessageMedia.fromFilePath(BROCHURE_PATH);
+          await withTimeout(client.sendMessage(chatId, media), 60000, "sendBrochure timed out");
+          console.log(`[worker] Attached brochure (${path.basename(BROCHURE_PATH)}) for ${outbox.lead.phone}.`);
+        }
+      } catch (mediaErr) {
+        console.warn("[worker] Brochure attachment failed (text already sent):", mediaErr.message);
+      }
+    }
     await postOutboxResult(outbox.lead.id, true);
     console.log(`Sent WhatsApp message to ${outbox.lead.phone}.`);
     return { hasWork: true };
