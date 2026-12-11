@@ -13,6 +13,8 @@ const SEND_TYPING = process.env.WHATSAPP_SEND_TYPING !== "false";
 const READY_WATCHDOG_MS = Number.parseInt(process.env.WHATSAPP_READY_WATCHDOG_MS || "90000", 10);
 const BROCHURE_PATH =
   process.env.WHATSAPP_BROCHURE_PATH || path.join(process.cwd(), "public", "media", "brochure.pdf");
+const VIDEO_PATH =
+  process.env.WHATSAPP_VIDEO_PATH || path.join(process.cwd(), "public", "media", "intro.mp4");
 
 let readyWatchdogTimer = null;
 
@@ -24,7 +26,10 @@ function clearReadyWatchdog() {
 }
 
 function shouldAttachBrochure(messageText) {
-  if (!BROCHURE_PATH || !fs.existsSync(BROCHURE_PATH)) return false;
+  const hasAnyMedia =
+    (BROCHURE_PATH && fs.existsSync(BROCHURE_PATH)) ||
+    (VIDEO_PATH && fs.existsSync(VIDEO_PATH));
+  if (!hasAnyMedia) return false;
   const text = String(messageText || "").toLowerCase();
   return (
     text.includes("brochure") ||
@@ -443,14 +448,23 @@ async function sendNextLead() {
 
     await withTimeout(client.sendMessage(chatId, outbox.lead.message), 60000, "sendMessage timed out");
     if (outbox.lead.attachBrochure || shouldAttachBrochure(outbox.lead.message)) {
-      try {
-        if (fs.existsSync(BROCHURE_PATH)) {
+      if (BROCHURE_PATH && fs.existsSync(BROCHURE_PATH)) {
+        try {
           const media = MessageMedia.fromFilePath(BROCHURE_PATH);
           await withTimeout(client.sendMessage(chatId, media), 60000, "sendBrochure timed out");
           console.log(`[worker] Attached brochure (${path.basename(BROCHURE_PATH)}) for ${outbox.lead.phone}.`);
+        } catch (mediaErr) {
+          console.warn("[worker] Brochure attachment failed (text already sent):", mediaErr.message);
         }
-      } catch (mediaErr) {
-        console.warn("[worker] Brochure attachment failed (text already sent):", mediaErr.message);
+      }
+      if (VIDEO_PATH && fs.existsSync(VIDEO_PATH)) {
+        try {
+          const video = MessageMedia.fromFilePath(VIDEO_PATH);
+          await withTimeout(client.sendMessage(chatId, video), 90000, "sendVideo timed out");
+          console.log(`[worker] Attached video (${path.basename(VIDEO_PATH)}) for ${outbox.lead.phone}.`);
+        } catch (videoErr) {
+          console.warn("[worker] Video attachment failed (text already sent):", videoErr.message);
+        }
       }
     }
     await postOutboxResult(outbox.lead.id, true);

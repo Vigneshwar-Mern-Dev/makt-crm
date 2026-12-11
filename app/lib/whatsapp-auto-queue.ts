@@ -6,27 +6,31 @@ import { pickWhatsAppAccount, pickWhatsAppAccountForCall } from "./whatsapp-acco
 
 const ANSWERED_TEMPLATE = `{Hi|Hello|வணக்கம்} {{name}}! 🙏
 
-{Thank you for your inquiry about the ATM Franchise.|ATM Franchise-ஐ தொடர்பு கொண்டதற்கு நன்றி.|MAKT ATM Franchise பற்றி விசாரித்தமைக்கு நன்றி.} {It was good speaking with you today.|உங்களுடன் பேசியதில் மகிழ்ச்சி.}
+{Thank you for speaking with *MAKT Solutions Pvt Ltd* about the ATM Franchise.|MAKT Solutions Pvt Ltd-ஐ தொடர்பு கொண்டு ATM Franchise பற்றி பேசியதற்கு நன்றி.}
 
-{Please fill out your details using this secure link so we can finalize the next steps:|உங்கள் விவரங்களை இந்த பாதுகாப்பான லிங்க் மூலம் பூர்த்தி செய்யுங்கள்:|கீழே உள்ள லிங்கில் உங்கள் விவரங்களை பதிவு செய்யவும்:}
+{We have attached our *ATM Franchise Brochure (PDF)* with investment & monthly return details.|முதலீடு மற்றும் வருமான விவரங்களுடன் கூடிய *ATM Franchise Brochure* இணைக்கப்பட்டுள்ளது.} 📎
+
+{To check location eligibility & book a callback (takes 30 seconds), please submit your details here:|உங்கள் இடத்தின் தகுதியை சரிபார்க்க கீழே உள்ள பாதுகாப்பான லிங்கில் விவரங்களை பதிவு செய்யுங்கள்:}
 {{formLink}}
 
-{Our team will review your details and contact you shortly.|எங்கள் குழு உங்கள் விவரங்களை ஆய்வு செய்து விரைவில் உங்களைத் தொடர்பு கொள்ளும்.|எங்கள் அணி விரைவில் முழு விவரங்களுடன் உங்களை அழைக்கும்.}
+✅ *Registered Company:* MAKT Solutions Pvt Ltd
+📞 {Need help? Reply *TALK* for a callback or *OFFICE* for our location.|உதவிக்கு *TALK* அல்லது முகவரிக்கு *OFFICE* என reply செய்யவும்.}
 
-{Thank you,|நன்றி! 🙏|Warm regards,}
-ATM Franchise Team`;
+_Reply STOP anytime to opt out._`;
 
 const MISSED_TEMPLATE = `{Hi|Hello|வணக்கம்} {{name}}! 🙏
 
-{We are from ATM Franchise.|நாங்கள் ATM Franchise குழுவிலிருந்து தொடர்பு கொள்கிறோம்.} {Apologies for missing your call.|பதில் அளிக்க இயலாததற்கு மன்னிக்கவும்.} {We are currently receiving a high volume of inquiries.|தற்போது அதிக அழைப்புகள் வருவதால் தாமதம் ஏற்பட்டுள்ளது.}
+{Sorry we missed your call at *MAKT Solutions Pvt Ltd*!|MAKT Solutions Pvt Ltd-ல் உங்கள் அழைப்பை எடுக்க முடியாததற்கு மன்னிக்கவும்!}
 
-{Please fill out your details using this secure link:|உங்கள் தகவல்களை இந்த லிங்க் மூலம் பதிவு செய்யவும்:|கீழே உள்ள பாதுகாப்பான லிங்கில் விவரங்களை பூர்த்தி செய்யவும்:}
+{We have attached our *ATM Franchise Brochure (PDF)* with full details below.|முழு விவரங்களுடன் கூடிய *ATM Franchise Brochure* கீழே இணைக்கப்பட்டுள்ளது.} 📎
+
+{Please share your city & space details here so our team can call you back with availability:|எங்கள் குழு உங்களை விரைவில் தொடர்பு கொள்ள கீழே உள்ள லிங்கில் உங்கள் விவரங்களை பதிவு செய்யவும்:}
 {{formLink}}
 
-{Our team will contact you and provide complete information.|எங்கள் குழு உங்களை உடனடியாக தொடர்பு கொண்டு முழு விவரங்களை வழங்கும்.}
+✅ *Registered Company:* MAKT Solutions Pvt Ltd
+📞 {Reply *TALK* for an urgent callback or *OFFICE* for our location.|உடனடி அழைப்புக்கு *TALK* அல்லது முகவரிக்கு *OFFICE* என reply செய்யவும்.}
 
-{Thank you,|நன்றி! 🙏|With regards,}
-ATM Franchise Team`;
+_Reply STOP anytime to opt out._`;
 
 export async function autoQueueWhatsAppForCaller(
   callerPhone: string,
