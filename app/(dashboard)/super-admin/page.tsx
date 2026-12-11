@@ -18,12 +18,26 @@ export default async function SuperAdminPage() {
         id: true,
         name: true,
         slug: true,
+        apiKey: true,
         createdAt: true,
+        members: {
+          orderBy: { joinedAt: "asc" },
+          select: {
+            role: true,
+            user: {
+              select: {
+                username: true,
+                email: true,
+              },
+            },
+          },
+        },
         _count: {
           select: {
             members: true,
             callLeads: true,
             companyPhones: true,
+            whatsappAccounts: true,
           },
         },
       },
@@ -107,23 +121,67 @@ export default async function SuperAdminPage() {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-white/10 text-xs uppercase text-slate-400">
                 <tr>
-                  <th className="py-2 pr-4">Name</th>
-                  <th className="py-2 pr-4">Slug</th>
+                  <th className="py-2 pr-4">Organization</th>
+                  <th className="py-2 pr-4">Owner / Email</th>
+                  <th className="py-2 pr-4">Created</th>
                   <th className="py-2 pr-4">Members</th>
                   <th className="py-2 pr-4">Phones</th>
-                  <th className="py-2">Call Leads</th>
+                  <th className="py-2 pr-4">WhatsApp</th>
+                  <th className="py-2 pr-4">Call Leads</th>
+                  <th className="py-2">API Key</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {orgs.map((org) => (
-                  <tr key={org.id}>
-                    <td className="py-3 pr-4 font-medium text-white">{org.name}</td>
-                    <td className="py-3 pr-4 text-slate-400">{org.slug}</td>
-                    <td className="py-3 pr-4 text-slate-300">{org._count.members}</td>
-                    <td className="py-3 pr-4 text-slate-300">{org._count.companyPhones}</td>
-                    <td className="py-3 text-slate-300">{org._count.callLeads}</td>
-                  </tr>
-                ))}
+                {orgs.map((org) => {
+                  const owner =
+                    org.members.find((m) => m.role === "OWNER") ??
+                    org.members.find((m) => m.role === "ADMIN") ??
+                    org.members[0] ??
+                    null;
+                  const adminEmails = org.members
+                    .filter((m) => m.role === "OWNER" || m.role === "ADMIN")
+                    .map((m) => m.user.email);
+
+                  return (
+                    <tr key={org.id}>
+                      <td className="py-3 pr-4">
+                        <p className="font-medium text-white">{org.name}</p>
+                        <p className="text-xs text-slate-500">{org.slug}</p>
+                      </td>
+                      <td className="py-3 pr-4">
+                        {owner ? (
+                          <div>
+                            <p className="text-slate-200">{owner.user.username}</p>
+                            <p className="text-xs text-cyan-300">{owner.user.email}</p>
+                            {adminEmails.length > 1 ? (
+                              <p className="mt-0.5 text-[11px] text-slate-500">
+                                +{adminEmails.length - 1} more admin{adminEmails.length > 2 ? "s" : ""}
+                              </p>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-slate-500">No members</span>
+                        )}
+                      </td>
+                      <td className="py-3 pr-4 text-xs text-slate-400">
+                        {org.createdAt.toISOString().slice(0, 10)}
+                      </td>
+                      <td className="py-3 pr-4 text-slate-300">{org._count.members}</td>
+                      <td className="py-3 pr-4 text-slate-300">{org._count.companyPhones}</td>
+                      <td className="py-3 pr-4 text-slate-300">{org._count.whatsappAccounts}</td>
+                      <td className="py-3 pr-4 text-slate-300">{org._count.callLeads}</td>
+                      <td className="py-3">
+                        {org.apiKey ? (
+                          <span className="rounded bg-emerald-400/10 px-2 py-0.5 font-mono text-[11px] text-emerald-300">
+                            {org.apiKey.slice(0, 10)}…
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-500">Not set</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
