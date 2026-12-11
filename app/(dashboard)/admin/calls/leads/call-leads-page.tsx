@@ -907,78 +907,25 @@ export function CallLeadsPage({
                 </div>
                 {isExpanded ? (
                   <div className="bg-cyan-950/10 px-4 py-4 text-xs">
-                    <div className="grid gap-5 xl:grid-cols-[0.85fr_0.95fr_1fr_1.05fr]">
-                      <div className="space-y-2">
+                    <div className="grid gap-4 md:grid-cols-3">
+                      {/* Column 1: Contact & Automation (no duplicated row fields) */}
+                      <div className="rounded-xl border border-white/10 bg-black/20 p-4 space-y-2.5">
                         <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-200">
-                          Customer Details
+                          Contact &amp; Automation
                         </p>
-                        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-slate-300">
-                          <dt className="text-slate-500">Name</dt>
-                          <dd className="font-semibold text-slate-100">{lead.displayName}</dd>
-                          <dt className="text-slate-500">Phone</dt>
-                          <dd>{lead.phone}</dd>
+                        <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 text-slate-300">
                           <dt className="text-slate-500">Email</dt>
-                          <dd>{lead.email || "--"}</dd>
+                          <dd className="truncate">{lead.email || "--"}</dd>
                           <dt className="text-slate-500">Language</dt>
                           <dd>{lead.language || "--"}</dd>
-                          <dt className="text-slate-500">Property</dt>
-                          <dd>{lead.ownershipType || "Not confirmed"}</dd>
-                          <dt className="text-slate-500">Location</dt>
-                          <dd className={lead.locationSent ? "text-emerald-300" : "text-slate-300"}>
-                            {lead.locationSent ? "Sent" : "Not sent"}
-                          </dd>
-                          <dt className="text-slate-500">City / State</dt>
-                          <dd>{lead.city || "--"}</dd>
-                        </dl>
-                      </div>
-
-                      <div className="space-y-2">
-                        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-200">
-                          Call & Follow-up
-                        </p>
-                        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-slate-300">
-                          <dt className="text-slate-500">Status</dt>
-                          <dd className="flex items-center gap-2">
-                            <StatusBadge tone="slate">{statusLabel(lead.status)}</StatusBadge>
-                            {lead.slaExpiresAt ? (
-                              <SlaCountdownBadge
-                                slaExpiresAt={lead.slaExpiresAt}
-                                slaBreached={lead.slaBreached}
-                                firstResponseAt={lead.firstResponseAt}
-                              />
-                            ) : null}
-                          </dd>
-                          <dt className="text-slate-500">Assigned</dt>
-                          <dd>{lead.assignedTo?.username || "Unassigned"}</dd>
-                          <dt className="text-slate-500">Next follow-up</dt>
-                          <dd>{formatDate(lead.nextFollowUpAt)}</dd>
                           <dt className="text-slate-500">Last contacted</dt>
                           <dd>{formatDate(lead.lastContactedAt)}</dd>
-                          <dt className="text-slate-500">Incoming calls</dt>
-                          <dd>{lead.incomingCallCount}</dd>
-                          <dt className="text-slate-500">Outgoing calls</dt>
-                          <dd>{lead.outgoingCallCount}</dd>
-                          <dt className="text-slate-500">Last direction</dt>
-                          <dd>{directionLabel(latestMeasuredSession?.callDirection || latestSession?.callDirection)}</dd>
-                          <dt className="text-slate-500">Last duration</dt>
-                          <dd>{formatDuration(latestMeasuredSession?.durationSeconds ?? latestSession?.durationSeconds ?? null)}</dd>
                           <dt className="text-slate-500">Company phone</dt>
                           <dd>{latestSession?.companyPhone.phoneNumber || lead.lastCompanyPhone || "--"}</dd>
-                          <dt className="text-slate-500">Sheet sync</dt>
-                          <dd>{lead.sheetSyncedAt ? formatDate(lead.sheetSyncedAt) : "Not synced"}</dd>
-                        </dl>
-                      </div>
-
-                      {/* WhatsApp and form status */}
-                      <div className="space-y-2">
-                        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-200">
-                          WhatsApp &amp; Form
-                        </p>
-                        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-slate-300">
-                          <dt className="text-slate-500">WhatsApp status</dt>
+                          <dt className="text-slate-500">WhatsApp</dt>
                           <dd>
                             {lead.whatsappStatus ? (
-                              <span className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${
+                              <span className={`inline-block rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${
                                 lead.whatsappStatus === "SENT" ? "border-sky-300/20 bg-sky-300/10 text-sky-100" :
                                 lead.whatsappStatus === "FAILED" ? "border-rose-300/20 bg-rose-300/10 text-rose-100" :
                                 lead.whatsappStatus === "QUEUED" || lead.whatsappStatus === "SENDING" ? "border-cyan-300/20 bg-cyan-300/10 text-cyan-100" :
@@ -996,87 +943,98 @@ export function CallLeadsPage({
                               <span className="text-slate-500">Not sent</span>
                             )}
                           </dd>
-                          <dt className="text-slate-500">Form status</dt>
+                          <dt className="text-slate-500">Form</dt>
                           <dd>
                             {lead.hasSubmittedForm ? (
-                              <span className="rounded-md border border-emerald-300/20 bg-emerald-300/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-100">
+                              <span className="inline-block rounded-md border border-emerald-300/20 bg-emerald-300/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-100">
                                 Submitted
                               </span>
                             ) : lead.formSubmission?.status === "FORM_STARTED" ? (
                               <span className="text-amber-300 text-[11px]">Started (not submitted)</span>
                             ) : lead.formSubmission?.status === "OPENED" ? (
-                              <span className="text-slate-400 text-[11px]">Opened (not started)</span>
+                              <span className="text-slate-400 text-[11px]">Opened</span>
                             ) : lead.formToken ? (
-                              <span className="text-slate-500 text-[11px]">Pending form</span>
+                              <span className="text-slate-500 text-[11px]">Pending</span>
                             ) : (
                               <span className="text-slate-500 text-[11px]">No form</span>
                             )}
                           </dd>
-                          {lead.hasSubmittedForm && lead.submittedFormData && (
-                            <>
-                              <dt className="text-slate-500">Form name</dt>
-                              <dd>{lead.submittedFormData.name || "--"}</dd>
-                              <dt className="text-slate-500">Form city</dt>
-                              <dd>{lead.submittedFormData.city || "--"}</dd>
-                              <dt className="text-slate-500">Form property</dt>
-                              <dd>{lead.submittedFormData.propertyType || "--"}</dd>
-                              <dt className="text-slate-500">Form location</dt>
-                              <dd>
-                                {lead.submittedFormData.mapsLocation ? (
-                                  <a href={lead.submittedFormData.mapsLocation} target="_blank" rel="noreferrer" className="text-emerald-400 hover:text-emerald-300 underline text-[11px]">
-                                    Open Map
-                                  </a>
-                                ) : "--"}
-                              </dd>
-                            </>
-                          )}
                           <dt className="text-slate-500">Sheet sync</dt>
-                          <dd className={lead.sheetSyncedAt ? "text-emerald-300" : "text-slate-500"}>
-                            {lead.sheetSyncedAt ? `Synced ${formatDate(lead.sheetSyncedAt)}` : "Not synced"}
+                          <dd className={lead.sheetSyncedAt ? "text-emerald-300" : "text-slate-400"}>
+                            {lead.sheetSyncedAt ? formatDate(lead.sheetSyncedAt) : "Not synced"}
                           </dd>
                           {lead.sheetSyncWarning && (
                             <>
-                              <dt className="text-slate-500">Sync warning</dt>
-                              <dd className="text-amber-300 text-[11px]">{lead.sheetSyncWarning}</dd>
+                              <dt className="text-slate-500">Warning</dt>
+                              <dd className="text-amber-300 text-[11px] leading-4">{lead.sheetSyncWarning}</dd>
                             </>
                           )}
                           {lead.lastWhatsAppError && (
                             <>
                               <dt className="text-slate-500">WA error</dt>
-                              <dd className="text-rose-300 text-[11px]">{lead.lastWhatsAppError}</dd>
+                              <dd className="text-rose-300 text-[11px] leading-4">{lead.lastWhatsAppError}</dd>
                             </>
                           )}
                         </dl>
                       </div>
 
-                      <div className="space-y-3">
+                      {/* Column 2: Notes, Requirement & Address */}
+                      <div className="rounded-xl border border-white/10 bg-black/20 p-4 space-y-3">
+                        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-200">
+                          Details &amp; Notes
+                        </p>
                         <div>
-                          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-200">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                             Notes
                           </p>
-                          <p className="mt-2 whitespace-pre-wrap leading-5 text-slate-300">
+                          <p className="mt-1 whitespace-pre-wrap leading-5 text-slate-300">
                             {lead.notes?.trim() || "No notes recorded."}
                           </p>
                         </div>
                         <div>
-                          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-200">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                             Requirement
                           </p>
-                          <p className="mt-2 whitespace-pre-wrap leading-5 text-slate-300">
+                          <p className="mt-1 whitespace-pre-wrap leading-5 text-slate-300">
                             {lead.message?.trim() || "No requirement captured."}
                           </p>
                         </div>
                         <div>
-                          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-200">
-                            Address
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Address / Map
                           </p>
-                          <p className="mt-2 whitespace-pre-wrap leading-5 text-slate-300">
-                            {lead.address?.trim() || "No address captured."}
-                          </p>
+                          {lead.address?.trim() ? (
+                            lead.address.trim().startsWith("http") ? (
+                              <a
+                                href={lead.address.trim()}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="mt-1 inline-block break-all text-emerald-400 underline hover:text-emerald-300"
+                              >
+                                {lead.address.trim()}
+                              </a>
+                            ) : (
+                              <p className="mt-1 whitespace-pre-wrap leading-5 text-slate-300">
+                                {lead.address.trim()}
+                              </p>
+                            )
+                          ) : lead.submittedFormData?.mapsLocation ? (
+                            <a
+                              href={lead.submittedFormData.mapsLocation}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="mt-1 inline-block text-emerald-400 underline hover:text-emerald-300"
+                            >
+                              Open Map
+                            </a>
+                          ) : (
+                            <p className="mt-1 text-slate-500">No address captured.</p>
+                          )}
                         </div>
                       </div>
 
-                      <div className="space-y-2">
+                      {/* Column 3: Call History */}
+                      <div className="rounded-xl border border-white/10 bg-black/20 p-4 space-y-2.5">
                         <div className="flex items-center justify-between gap-3">
                           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-200">
                             Call History
@@ -1085,8 +1043,8 @@ export function CallLeadsPage({
                             {lead._count.sessions} total
                           </span>
                         </div>
-                        <div className="max-h-48 overflow-y-auto rounded-lg border border-white/10 bg-black/20">
-                          <div className="grid grid-cols-[88px_1fr_70px] gap-2 border-b border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] font-semibold text-slate-500">
+                        <div className="max-h-48 overflow-y-auto rounded-lg border border-white/10 bg-black/25">
+                          <div className="grid grid-cols-[88px_1fr_64px] gap-2 border-b border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] font-semibold text-slate-500">
                             <span>Type</span>
                             <span>Time</span>
                             <span className="text-right">Duration</span>
@@ -1095,10 +1053,10 @@ export function CallLeadsPage({
                             <div className="divide-y divide-white/10">
                               {callHistory.map((session) => (
                                 <div
-                                  className="grid grid-cols-[88px_1fr_70px] items-center gap-2 px-3 py-2"
+                                  className="grid grid-cols-[88px_1fr_64px] items-center gap-2 px-3 py-2"
                                   key={session.id}
                                 >
-                                  <span className={`w-fit rounded-md border px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] ${session.callDirection === "OUTGOING" ? "border-amber-300/25 bg-amber-300/10 text-amber-100" : "border-cyan-300/25 bg-cyan-300/10 text-cyan-100"}`}>
+                                  <span className={`w-fit rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] ${session.callDirection === "OUTGOING" ? "border-amber-300/25 bg-amber-300/10 text-amber-100" : "border-cyan-300/25 bg-cyan-300/10 text-cyan-100"}`}>
                                     {directionLabel(session.callDirection)}
                                   </span>
                                   <p className="truncate font-semibold text-slate-300">
