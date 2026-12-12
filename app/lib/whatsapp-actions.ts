@@ -356,14 +356,22 @@ export async function purgeFailedWhatsAppLeadsAction(): Promise<{ deletedCount: 
 
   const failedLeads = await db.whatsAppLead.findMany({
     where: {
-      organizationId: org.id,
-      OR: [
-        { status: WhatsAppLeadStatus.FAILED },
-        { queueItems: { some: { status: "FAILED" } } },
+      AND: [
+        {
+          OR: [{ organizationId: org.id }, { organizationId: null }],
+        },
+        {
+          OR: [
+            { status: WhatsAppLeadStatus.FAILED },
+            { queueItems: { some: { status: "FAILED" } } },
+          ],
+        },
+        {
+          formSubmissions: {
+            none: { status: "FORM_SUBMITTED" },
+          },
+        },
       ],
-      formSubmissions: {
-        none: { status: "FORM_SUBMITTED" },
-      },
     },
     select: { id: true },
   });

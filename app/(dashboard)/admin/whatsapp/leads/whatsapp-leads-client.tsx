@@ -315,6 +315,7 @@ export function WhatsAppLeadsClient({
     };
   }, []);
 
+  const [purgingFailed, setPurgingFailed] = useState(false);
   const [showRetryConfirm, setShowRetryConfirm] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [retryResult, setRetryResult] = useState<RetryFailedLeadsResult | null>(null);
@@ -573,19 +574,24 @@ return (
               Clean up failed & awaiting
             </button>
             {failedCount > 0 && (
-              <form
-                action={async () => {
-                  await purgeFailedWhatsAppLeadsAction();
+              <button
+                className="h-9 rounded-lg border border-rose-400/40 bg-rose-500/20 px-3 text-xs font-bold text-rose-100 transition hover:bg-rose-500/30 disabled:opacity-50"
+                disabled={purgingFailed}
+                onClick={async () => {
+                  setPurgingFailed(true);
+                  try {
+                    const result = await purgeFailedWhatsAppLeadsAction();
+                    if (result.deletedCount >= 0) {
+                      window.location.reload();
+                    }
+                  } finally {
+                    setPurgingFailed(false);
+                  }
                 }}
-                className="inline-flex"
+                type="button"
               >
-                <button
-                  className="h-9 rounded-lg border border-rose-400/40 bg-rose-500/20 px-3 text-xs font-bold text-rose-100 transition hover:bg-rose-500/30"
-                  type="submit"
-                >
-                  Delete all failed ({failedCount})
-                </button>
-              </form>
+                {purgingFailed ? "Deleting..." : `Delete all failed (${failedCount})`}
+              </button>
             )}
           </div>
         </div>
