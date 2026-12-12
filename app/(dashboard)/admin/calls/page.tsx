@@ -335,7 +335,7 @@ export default async function AdminCallCenterPage() {
         <StatCard detail="Incoming sessions since midnight" label="Calls today" value={todaySessions} />
         <StatCard detail="Ringing or currently connected" label="Live now" tone="emerald" value={liveSessions} />
         <StatCard detail="Missed sessions on open leads" label="Needs callback" tone="rose" value={missedSessions} />
-        <StatCard detail={`${unhealthyPhones} device${unhealthyPhones === 1 ? "" : "s"} need attention`} label="Phones online" tone={unhealthyPhones ? "amber" : "cyan"} value={`${phones - unhealthyPhones}/${phones}`} />
+        <StatCard detail={`${unhealthyPhones} device${unhealthyPhones === 1 ? " needs" : "s need"} attention`} label="Phones online" tone={unhealthyPhones ? "amber" : "cyan"} value={`${phones - unhealthyPhones}/${phones}`} />
       </section>
 
       <section className="grid gap-4 xl:grid-cols-[0.9fr_1.1fr]">

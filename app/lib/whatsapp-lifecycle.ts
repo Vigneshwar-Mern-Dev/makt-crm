@@ -22,6 +22,10 @@ type QueueWhatsAppInput = {
   source?: string;
   routingReason?: string;
   routingWarning?: string;
+  /** Allow bot replies (language picker answer, FAQ, DNC) even if the initial greeting was already sent. */
+  allowFollowUp?: boolean;
+  /** Allow post-submission confirmation messages even though the form is already FORM_SUBMITTED. */
+  allowAfterSubmit?: boolean;
 };
 
 type Tx = Prisma.TransactionClient;
@@ -113,7 +117,7 @@ export async function queueWhatsAppMessage(input: QueueWhatsAppInput) {
       select: { id: true },
     });
 
-    if (submittedForm) {
+    if (submittedForm && !normalizedInput.allowAfterSubmit) {
       return {
         whatsappLeadId: existingLead?.id ?? null,
         queueItemId: null,
@@ -124,21 +128,24 @@ export async function queueWhatsAppMessage(input: QueueWhatsAppInput) {
       };
     }
 
-    const completedQueueItem = await tx.whatsAppQueueItem.findFirst({
-      where: {
-        phone: normalizedInput.phone,
-        status: { in: [...COMPLETED_WHATSAPP_QUEUE_STATUSES] },
-        isArchived: false,
-        deletedAt: null,
-      },
-      orderBy: [{ sentAt: "desc" }, { queuedAt: "desc" }],
-      select: {
-        id: true,
-        whatsappLeadId: true,
-        formToken: true,
-        sentAt: true,
-      },
-    });
+    const skipDuplicateDelivered = Boolean(normalizedInput.allowFollowUp || normalizedInput.allowAfterSubmit);
+    const completedQueueItem = skipDuplicateDelivered
+      ? null
+      : await tx.whatsAppQueueItem.findFirst({
+          where: {
+            phone: normalizedInput.phone,
+            status: { in: [...COMPLETED_WHATSAPP_QUEUE_STATUSES] },
+            isArchived: false,
+            deletedAt: null,
+          },
+          orderBy: [{ sentAt: "desc" }, { queuedAt: "desc" }],
+          select: {
+            id: true,
+            whatsappLeadId: true,
+            formToken: true,
+            sentAt: true,
+          },
+        });
 
     if (completedQueueItem) {
       if (callLead?.id) {

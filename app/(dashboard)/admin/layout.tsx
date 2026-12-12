@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { requireOrgUser } from "@/app/lib/org-session";
+import { requireOrgRole } from "@/app/lib/org-session";
 import { db } from "@/app/lib/db";
 import { AdminShell } from "./components/admin-shell";
 
@@ -10,7 +10,7 @@ export default async function AdminLayout({
 }: Readonly<{
   children: ReactNode;
 }>) {
-  const { user, org, orgRole } = await requireOrgUser();
+  const { user, org, orgRole } = await requireOrgRole("ADMIN");
 
   // Fetch the current user's availability status for the header pill
   const membership = await db.orgMember.findFirst({

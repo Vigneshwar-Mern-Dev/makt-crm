@@ -641,6 +641,8 @@ export async function submitFormAction(token: string, formData: FormData) {
         message: `{வணக்கம்|ஹலோ|Hello} ${name}! 🙏\n\nஉங்கள் ATM Franchise விண்ணப்பம் மற்றும் இட விவரங்கள் (${city}) பெறப்பட்டது.\n\nஎங்கள் ATM Franchise நிபுணர் விரைவில் உங்களை தொடர்புகொள்வர்.\n\nநன்றி,\nATM Franchise Team`,
         callLeadId,
         source: "form_submission_confirmation",
+        allowAfterSubmit: true,
+        allowFollowUp: true,
       });
     }
   } catch (alertErr) {

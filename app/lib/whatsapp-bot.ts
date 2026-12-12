@@ -205,9 +205,9 @@ export function matchCategory(text: string): BotKeywordCategory {
 }
 
 export const BOT_TEMPLATES = {
-  DNC: `You have been successfully unsubscribed from MAKT ATM Franchise updates. We will not contact you again. Thank you.`,
+  DNC: `You have been successfully unsubscribed from ATM Franchise updates. We will not contact you again. Thank you.`,
 
-  INVESTMENT: `{வணக்கம்|Hi}! 🙏 MAKT ATM Franchise முதலீடு விவரங்கள் (Investment Details):
+  INVESTMENT: `{வணக்கம்|Hi}! 🙏 ATM Franchise முதலீடு விவரங்கள் (Investment Details):
 
 • வணிக இடம் தேவை (Space): 40 முதல் 80 சதுர அடி (தரை தளம்)
 • முதலீடு / Security Deposit: ₹3.5L முதல் ₹5.5L வரை
@@ -216,7 +216,7 @@ export const BOT_TEMPLATES = {
 
 எங்கள் நிர்வாகி உங்களை தொடர்பு கொண்டு உங்கள் மாவட்டத்திற்கான சிறப்பு சலுகைகளை விளக்குவார்! 🙏`,
 
-  LOCATION: `{வணக்கம்|Hi}! 🙏 MAKT Solution Head Office:
+  LOCATION: `{வணக்கம்|Hi}! 🙏 ATM Franchise Head Office:
 📍 தமிழ்நாடு (Tamil Nadu, India)
 🕒 அலுவலக நேரம்: திங்கள் – சனி, காலை 9:30 முதல் மாலை 6:30 வரை
 
@@ -267,6 +267,7 @@ export async function processInboundBotReply(input: {
         message: template,
         callLeadId,
         source: `bot_lang_${langMatch.language.toLowerCase()}`,
+        allowFollowUp: true,
       }).catch((err) => {
         console.error("[whatsapp-bot] Failed to queue language reply:", err);
       });
@@ -304,6 +305,7 @@ export async function processInboundBotReply(input: {
         message: BOT_TEMPLATES.DNC,
         callLeadId,
         source: "bot_dnc_confirm",
+        allowFollowUp: true,
       }).catch(() => {});
     }
 
@@ -371,6 +373,7 @@ export async function processInboundBotReply(input: {
       message: template,
       callLeadId,
       source: `bot_${category.toLowerCase()}`,
+      allowFollowUp: true,
     }).catch((err) => {
       console.error("[whatsapp-bot] Failed to queue bot reply:", err);
     });

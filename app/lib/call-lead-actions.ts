@@ -194,7 +194,29 @@ export async function adminDeleteCallLeadsAction(leadIds: string[]) {
       return { error: "No call leads selected." };
     }
 
+    const leadsToDelete = await db.callLead.findMany({
+      where: { id: { in: leadIds } },
+      select: { phone: true },
+    });
+    const phones = leadsToDelete.map((l) => l.phone).filter(Boolean);
+
     await db.$transaction([
+      ...(phones.length > 0
+        ? [
+            db.whatsAppQueueItem.updateMany({
+              where: {
+                phone: { in: phones },
+                status: { in: ["QUEUED", "SENDING"] },
+                deletedAt: null,
+              },
+              data: {
+                status: "CANCELLED",
+                cancelledAt: new Date(),
+                lastError: "Call lead deleted by admin.",
+              },
+            }),
+          ]
+        : []),
       db.callActivity.deleteMany({
         where: { leadId: { in: leadIds } },
       }),

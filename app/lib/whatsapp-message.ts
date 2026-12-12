@@ -17,7 +17,9 @@ function resolveSalutation(rawName: string | null | undefined): string {
   if (!trimmed) return "Sir/Madam";
   const lower = trimmed.toLowerCase();
   if (
+    lower === "caller" ||
     lower.startsWith("caller ") ||
+    lower === "lead" ||
     lower.startsWith("lead ") ||
     lower.startsWith("unknown") ||
     /^[+\d\s\-()]+$/.test(trimmed)

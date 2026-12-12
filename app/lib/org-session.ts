@@ -116,7 +116,7 @@ export async function requireOrgRole(
   const ctx = await requireOrgUser();
 
   if (ROLE_HIERARCHY[ctx.orgRole] < ROLE_HIERARCHY[minimumRole]) {
-    redirect("/admin");
+    redirect("/user");
   }
 
   return ctx;

@@ -41,6 +41,7 @@ export const whatsappOutboxResultSchema = z.object({
 export type WhatsAppOutboxResultPayload = z.infer<typeof whatsappOutboxResultSchema>;
 
 export const whatsappInboxPayloadSchema = z.object({
+  accountId: optionalTrimmedString,
   phone: normalizedPhoneString,
   message: optionalTrimmedString.default(""),
   receivedAt: optionalIsoDate,

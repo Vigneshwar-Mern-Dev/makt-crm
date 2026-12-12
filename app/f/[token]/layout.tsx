@@ -2,8 +2,8 @@ import { ReactNode } from "react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "தொடர்பு விவரங்கள் | Contact Details - MAKT",
-  description: "MAKT ATM Franchise பற்றி உங்கள் விவரங்களை வழங்கவும். Provide your details to get started with MAKT ATM Franchise.",
+  title: "தொடர்பு விவரங்கள் | Contact Details - ATM Franchise",
+  description: "ATM Franchise பற்றி உங்கள் விவரங்களை வழங்கவும். Provide your details to get started with ATM Franchise.",
 };
 
 export default function FormLayout({ children }: { children: ReactNode }) {

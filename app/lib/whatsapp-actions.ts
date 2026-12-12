@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/app/lib/db";
 import { requireRole, requireUser } from "@/app/lib/session";
-import { requireOrgRole, requireOrgUser } from "@/app/lib/org-session";
+import { requireOrgRole } from "@/app/lib/org-session";
 import { WhatsAppConnectionStatus, WhatsAppLeadStatus } from "@/app/lib/prisma-enums";
 import { queueWhatsAppMessage } from "@/app/lib/whatsapp-lifecycle";
 import { evaluateWhatsAppRetry } from "@/app/lib/whatsapp-retry";
@@ -326,21 +326,35 @@ export async function deleteWhatsAppLeadAction(formData: FormData) {
 
   const lead = await db.whatsAppLead.findUnique({
     where: { id: leadId },
-    select: { id: true, phone: true },
+    select: {
+      id: true,
+      phone: true,
+      formSubmissions: { select: { status: true } },
+    },
   });
 
   if (lead) {
-    await db.$transaction([
-      db.formSubmission.deleteMany({
-        where: { whatsappLeadId: lead.id },
-      }),
-      db.whatsAppQueueItem.deleteMany({
-        where: { whatsappLeadId: lead.id },
-      }),
-      db.whatsAppLead.delete({
-        where: { id: lead.id },
-      }),
-    ]);
+    const hasSubmitted = lead.formSubmissions.some((s) => s.status === "FORM_SUBMITTED");
+    if (hasSubmitted) {
+      await db.whatsAppQueueItem.deleteMany({
+        where: {
+          whatsappLeadId: lead.id,
+          status: { in: ["QUEUED", "SENDING"] },
+        },
+      });
+    } else {
+      await db.$transaction([
+        db.formSubmission.deleteMany({
+          where: { whatsappLeadId: lead.id },
+        }),
+        db.whatsAppQueueItem.deleteMany({
+          where: { whatsappLeadId: lead.id },
+        }),
+        db.whatsAppLead.delete({
+          where: { id: lead.id },
+        }),
+      ]);
+    }
   }
 
   revalidatePath("/admin/whatsapp");
@@ -375,6 +389,9 @@ export async function stopAndDeleteWhatsAppQueueAction(formData: FormData) {
   }
 
   const candidatePhones = new Set<string>();
+  if (rawPhone) {
+    candidatePhones.add(rawPhone);
+  }
   if (phone) {
     candidatePhones.add(phone);
     const digits = phone.replace(/\D/g, "");
@@ -453,7 +470,7 @@ export async function stopAndDeleteWhatsAppQueueAction(formData: FormData) {
  * from the database. Never touches leads with a submitted form.
  */
 export async function purgeFailedWhatsAppLeadsAction(): Promise<{ deletedCount: number }> {
-  const { org } = await requireOrgUser();
+  const { org } = await requireOrgRole("ADMIN");
 
   const failedLeads = await db.whatsAppLead.findMany({
     where: {
@@ -508,8 +525,28 @@ export async function deleteCallLeadDirectAction(formData: FormData) {
   }
 
   const now = new Date();
+  const callLead = await db.callLead.findUnique({
+    where: { id: callLeadId },
+    select: { phone: true },
+  });
 
   await db.$transaction([
+    ...(callLead?.phone
+      ? [
+          db.whatsAppQueueItem.updateMany({
+            where: {
+              phone: callLead.phone,
+              status: { in: ["QUEUED", "SENDING"] },
+              deletedAt: null,
+            },
+            data: {
+              status: "CANCELLED",
+              cancelledAt: now,
+              lastError: "Call lead deleted by admin.",
+            },
+          }),
+        ]
+      : []),
     db.callLead.update({
       where: { id: callLeadId },
       data: {

@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
               : undefined;
 
     const ownershipUpdate =
-      tag === "RENTAL" ? "rental" : tag === "OWN" ? "own" : undefined;
+      tag === "RENTAL" ? "RENTAL" : tag === "OWN" ? "OWN" : undefined;
 
     const now = new Date();
     const noteLine = cleanNote

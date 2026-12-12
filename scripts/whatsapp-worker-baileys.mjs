@@ -175,14 +175,14 @@ async function getOutboxLead() {
   return response.json();
 }
 
-async function postOutboxResult(leadId, ok, error = null, errorType = null) {
+async function postOutboxResult(leadId, ok, error = null, errorType = null, providerMessageId = null) {
   const response = await fetch(`${CRM_BASE_URL}/api/whatsapp/outbox`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
       "x-whatsapp-bridge-token": BRIDGE_TOKEN,
     },
-    body: JSON.stringify({ leadId, ok, error, errorType }),
+    body: JSON.stringify({ leadId, ok, error, errorType, providerMessageId }),
   });
   if (!response.ok) {
     throw new Error(`Outbox result failed: ${response.status}`);
@@ -197,7 +197,12 @@ async function postInboxReply(phone, message) {
         "content-type": "application/json",
         "x-whatsapp-bridge-token": BRIDGE_TOKEN,
       },
-      body: JSON.stringify({ phone, message, receivedAt: new Date().toISOString() }),
+      body: JSON.stringify({
+        accountId: ACCOUNT_ID,
+        phone,
+        message,
+        receivedAt: new Date().toISOString(),
+      }),
     });
     if (response.ok) {
       console.log(`[inbox] Received reply from ${phone}: "${String(message).slice(0, 40)}"`);
@@ -287,6 +292,7 @@ async function processOutboxOnce() {
     }
 
     // 1. Send text message (for language picker, send greeting + native tappable Poll + 1-5 fallback hint)
+    let sentProviderMessageId = null;
     if (isLanguagePickerMessage(outbox.lead.message)) {
       const greetingOnly = outbox.lead.message.split(/which language do you prefer/i)[0].trim();
       const promptText = [
@@ -296,7 +302,8 @@ async function processOutboxOnce() {
         .filter(Boolean)
         .join("\n\n");
       if (promptText) {
-        await sock.sendMessage(jid, { text: promptText });
+        const textMsg = await sock.sendMessage(jid, { text: promptText });
+        sentProviderMessageId = textMsg?.key?.id || null;
       }
       const pollMsg = await sock.sendMessage(jid, {
         poll: {
@@ -305,6 +312,9 @@ async function processOutboxOnce() {
           selectableCount: 1,
         },
       });
+      if (!sentProviderMessageId) {
+        sentProviderMessageId = pollMsg?.key?.id || null;
+      }
       if (pollMsg?.key?.id && pollMsg?.message) {
         rememberPoll(pollMsg.key.id, {
           message: pollMsg.message,
@@ -313,7 +323,8 @@ async function processOutboxOnce() {
       }
       console.log(`[baileys] Sent greeting + native language Poll to ${outbox.lead.phone} (id=${pollMsg?.key?.id || "none"}).`);
     } else {
-      await sock.sendMessage(jid, { text: outbox.lead.message });
+      const textMsg = await sock.sendMessage(jid, { text: outbox.lead.message });
+      sentProviderMessageId = textMsg?.key?.id || null;
       console.log(`[baileys] Sent text message to ${outbox.lead.phone}.`);
     }
 
@@ -334,7 +345,7 @@ async function processOutboxOnce() {
       }
     }
 
-    await postOutboxResult(currentLeadId, true);
+    await postOutboxResult(currentLeadId, true, null, null, sentProviderMessageId);
     return { hasWork: true };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown Baileys worker error";
@@ -351,10 +362,16 @@ async function processOutboxOnce() {
 async function startOutboxLoop() {
   if (loopRunning) return;
   loopRunning = true;
+  let lastHeartbeatAt = 0;
   while (!shuttingDown) {
     if (!ready) {
       await sleep(3000);
       continue;
+    }
+    const now = Date.now();
+    if (now - lastHeartbeatAt >= 60_000) {
+      lastHeartbeatAt = now;
+      await postBridge({ heartbeatOnly: true }).catch(() => {});
     }
     const result = await processOutboxOnce();
     await sleep(result.hasWork ? 5000 : POLL_MS);
@@ -372,7 +389,7 @@ async function startSocket() {
     auth: state,
     logger,
     printQRInTerminal: false,
-    browser: ["MAKT CRM", "Chrome", "1.0.0"],
+    browser: ["ATM Franchise CRM", "Chrome", "1.0.0"],
     markOnlineOnConnect: false,
     getMessage: async (key) => {
       if (!key?.id) return undefined;

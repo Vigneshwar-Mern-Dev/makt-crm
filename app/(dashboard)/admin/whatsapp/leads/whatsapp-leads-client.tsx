@@ -278,15 +278,20 @@ export function WhatsAppLeadsClient({
   tabCounts: TabCounts;
   dripEligibleCount?: number;
 }) {
-  const [polledHealth, setPolledHealth] = useState<{ status: string; autoReplyEnabled?: boolean } | null>(null);
+  const [polledAccounts, setPolledAccounts] = useState<Array<{ id: string; status: string; autoReplyEnabled?: boolean }> | null>(null);
   const currentAccountHealth = useMemo(() => {
-    if (!polledHealth) return accountHealth;
-    return accountHealth.map((acc) => ({
-      ...acc,
-      status: polledHealth.status,
-      autoReplyEnabled: polledHealth.autoReplyEnabled ?? acc.autoReplyEnabled,
-    }));
-  }, [accountHealth, polledHealth]);
+    if (!polledAccounts) return accountHealth;
+    const byId = new Map(polledAccounts.map((acc) => [acc.id, acc]));
+    return accountHealth.map((acc) => {
+      const live = byId.get(acc.id);
+      if (!live) return acc;
+      return {
+        ...acc,
+        status: live.status,
+        autoReplyEnabled: live.autoReplyEnabled ?? acc.autoReplyEnabled,
+      };
+    });
+  }, [accountHealth, polledAccounts]);
   const [dismissedWarnings, setDismissedWarnings] = useState<Record<string, boolean>>({});
 
   // Real-time status polling so the connection banner reflects live state without full reloads
@@ -299,11 +304,8 @@ export function WhatsAppLeadsClient({
         const data = await res.json();
         if (!active || !data) return;
 
-        if (data.status) {
-          setPolledHealth({
-            status: data.status,
-            autoReplyEnabled: data.autoReplyEnabled,
-          });
+        if (Array.isArray(data.accounts)) {
+          setPolledAccounts(data.accounts);
         }
       } catch { }
     }

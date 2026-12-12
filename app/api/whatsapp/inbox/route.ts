@@ -26,10 +26,17 @@ export async function POST(request: Request) {
   const receivedAt = payload.receivedAt ?? new Date();
   const snippet = message.slice(0, 200) || "(no text)";
 
-  const account = await db.whatsAppAccount.findFirst({
-    orderBy: { createdAt: "asc" },
-    select: { id: true },
-  });
+  const account =
+    (payload.accountId
+      ? await db.whatsAppAccount.findUnique({
+          where: { id: payload.accountId },
+          select: { id: true },
+        })
+      : null) ||
+    (await db.whatsAppAccount.findFirst({
+      orderBy: { createdAt: "asc" },
+      select: { id: true },
+    }));
   const callLead = await db.callLead.upsert({
     where: { phone },
     update: { lastContactedAt: receivedAt },

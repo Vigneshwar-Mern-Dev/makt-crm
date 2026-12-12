@@ -402,11 +402,11 @@ export default async function AdminWhatsAppLeadsPage({ searchParams }: PageProps
       totalQueued={activeQueueItems.length}
       accountHealth={waAccounts.map((account) => ({
         id: account.id,
-        label: account.label,
+        label: displayAccountLabel(account) ?? account.label,
         status:
           account.status === "CONNECTED" &&
-          (!account.lastHeartbeatAt ||
-            serverNow.getTime() - account.lastHeartbeatAt.getTime() > 5 * 60 * 1000)
+          account.lastHeartbeatAt !== null &&
+          serverNow.getTime() - account.lastHeartbeatAt.getTime() > 5 * 60 * 1000
             ? "DISCONNECTED"
             : account.status,
         autoReplyEnabled: account.autoReplyEnabled,

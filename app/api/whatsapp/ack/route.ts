@@ -11,11 +11,26 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json().catch(() => ({}));
-    const phone = typeof body.phone === "string" ? body.phone.trim() : null;
+    const rawPhone = typeof body.phone === "string" ? body.phone.trim() : null;
+    const providerMessageId =
+      typeof body.providerMessageId === "string" ? body.providerMessageId.trim() : null;
     const ack = typeof body.ack === "number" ? body.ack : null;
 
-    if (!phone || ack === null) {
-      return NextResponse.json({ error: "Missing phone or ack" }, { status: 400 });
+    if ((!rawPhone && !providerMessageId) || ack === null) {
+      return NextResponse.json({ error: "Missing phone/providerMessageId or ack" }, { status: 400 });
+    }
+
+    let phone = rawPhone;
+    if (!phone && providerMessageId) {
+      const matchedItem = await db.whatsAppQueueItem.findFirst({
+        where: { providerMessageId, deletedAt: null },
+        select: { phone: true },
+      });
+      phone = matchedItem?.phone ?? null;
+    }
+
+    if (!phone) {
+      return NextResponse.json({ ok: true, matched: false });
     }
 
     const now = new Date();
