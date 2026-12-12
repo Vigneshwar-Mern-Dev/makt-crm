@@ -348,6 +348,107 @@ export async function deleteWhatsAppLeadAction(formData: FormData) {
 }
 
 /**
+ * Immediately stops/cancels any active QUEUED or SENDING WhatsApp queue item
+ * for a given lead/call/phone and permanently deletes the unsubmitted WhatsApp
+ * lead & queue rows so the worker will never send the message.
+ * Never deletes a submitted customer form.
+ */
+export async function stopAndDeleteWhatsAppQueueAction(formData: FormData) {
+  await requireRole("ADMIN");
+  const whatsappLeadId = formString(formData, "whatsappLeadId");
+  const callLeadId = formString(formData, "callLeadId");
+  const rawPhone = formString(formData, "phone");
+
+  if (!whatsappLeadId && !callLeadId && !rawPhone) {
+    return;
+  }
+
+  let phone = rawPhone ? normalizePhone(rawPhone) : "";
+  if (!phone && callLeadId) {
+    const callLead = await db.callLead.findUnique({
+      where: { id: callLeadId },
+      select: { phone: true },
+    });
+    if (callLead?.phone) {
+      phone = normalizePhone(callLead.phone);
+    }
+  }
+
+  const candidatePhones = new Set<string>();
+  if (phone) {
+    candidatePhones.add(phone);
+    const digits = phone.replace(/\D/g, "");
+    if (digits) {
+      candidatePhones.add(digits);
+      candidatePhones.add(`+${digits}`);
+    }
+  }
+
+  const matchedLeads = await db.whatsAppLead.findMany({
+    where: {
+      OR: [
+        ...(whatsappLeadId ? [{ id: whatsappLeadId }] : []),
+        ...(candidatePhones.size > 0 ? [{ phone: { in: Array.from(candidatePhones) } }] : []),
+      ],
+    },
+    select: {
+      id: true,
+      formSubmissions: {
+        select: { status: true },
+      },
+    },
+  });
+
+  if (matchedLeads.length === 0) {
+    revalidatePath("/admin/whatsapp");
+    revalidatePath("/admin/whatsapp/leads");
+    return;
+  }
+
+  const deletableLeadIds: string[] = [];
+  const submittedLeadIds: string[] = [];
+
+  for (const lead of matchedLeads) {
+    const hasSubmitted = lead.formSubmissions.some((s) => s.status === "FORM_SUBMITTED");
+    if (hasSubmitted) {
+      submittedLeadIds.push(lead.id);
+    } else {
+      deletableLeadIds.push(lead.id);
+    }
+  }
+
+  await db.$transaction([
+    ...(deletableLeadIds.length > 0
+      ? [
+          db.formSubmission.deleteMany({
+            where: { whatsappLeadId: { in: deletableLeadIds } },
+          }),
+          db.whatsAppQueueItem.deleteMany({
+            where: { whatsappLeadId: { in: deletableLeadIds } },
+          }),
+          db.whatsAppLead.deleteMany({
+            where: { id: { in: deletableLeadIds } },
+          }),
+        ]
+      : []),
+    ...(submittedLeadIds.length > 0
+      ? [
+          db.whatsAppQueueItem.deleteMany({
+            where: {
+              whatsappLeadId: { in: submittedLeadIds },
+              status: { in: ["QUEUED", "SENDING"] },
+            },
+          }),
+        ]
+      : []),
+  ]);
+
+  revalidatePath("/admin/whatsapp");
+  revalidatePath("/admin/whatsapp/leads");
+  revalidatePath("/admin/calls/leads");
+}
+
+/**
  * Permanently deletes all FAILED WhatsApp leads (and their queue items/unsubmitted forms)
  * from the database. Never touches leads with a submitted form.
  */

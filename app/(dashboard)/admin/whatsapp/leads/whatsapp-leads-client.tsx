@@ -7,9 +7,9 @@ import {
   purgeFailedWhatsAppLeadsAction,
   retryFailedLeadsAction,
   deleteWhatsAppLeadAction,
+  stopAndDeleteWhatsAppQueueAction,
   manualQueueWhatsAppForCallLeadAction,
   deleteCallLeadDirectAction,
-  retryWhatsAppLeadAction,
   bulkCleanupNonSubmittedLeadsAction,
   triggerWhatsAppDripAction,
   type RetryFailedLeadsResult,
@@ -533,6 +533,23 @@ return (
                               return <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${delivery.tone}`}>{delivery.label}</span>;
                             })()}
                             <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${formStatusPresentation(call.formStatus ?? "not_opened").tone}`}>Form: {formStatusPresentation(call.formStatus ?? "not_opened").label}</span>
+                            {(call.waStatus === "QUEUED" || call.waStatus === "SENDING" || call.waStatus === "FAILED") && (
+                              <form action={stopAndDeleteWhatsAppQueueAction} className="mt-0.5 inline-flex">
+                                <input name="callLeadId" type="hidden" value={call.id} />
+                                {call.waLeadId && <input name="whatsappLeadId" type="hidden" value={call.waLeadId} />}
+                                <input name="phone" type="hidden" value={call.phone} />
+                                <button
+                                  className={
+                                    call.waStatus === "FAILED"
+                                      ? "rounded border border-rose-300/20 bg-rose-300/10 px-2 py-1 text-[10px] font-bold text-rose-300 transition hover:bg-rose-300/20"
+                                      : "rounded border border-rose-400/40 bg-rose-500/20 px-2 py-1 text-[10px] font-bold text-rose-100 transition hover:bg-rose-500/30"
+                                  }
+                                  type="submit"
+                                >
+                                  {call.waStatus === "FAILED" ? "Delete" : "Stop & Delete"}
+                                </button>
+                              </form>
+                            )}
                           </div>
                         ) : loadingCallIds[call.id] ? (
                           <div className="flex flex-col items-end gap-1"><span className="rounded border border-rose-300/25 bg-rose-300/10 px-1.5 py-0.5 text-[10px] font-bold text-rose-200">Message not sent</span><button disabled className="rounded border border-cyan-300/20 bg-cyan-300/10 px-2 py-1 text-[10px] font-bold text-cyan-200">Queueing...</button></div>
@@ -773,7 +790,21 @@ return (
                     <td className="py-3 text-right">
                       <div className="flex justify-end gap-2">
                         <button type="button" onClick={() => setExpandedLeadId((current) => current === lead.id ? null : lead.id)} className="h-9 rounded-lg border border-white/10 px-3 text-xs font-bold text-slate-200 transition hover:bg-white/10">{expandedLeadId === lead.id ? "Hide" : "Details"}</button>
-                        <form action={deleteWhatsAppLeadAction} className="inline-flex"><input name="leadId" type="hidden" value={lead.id} /><button className="h-9 rounded-lg border border-rose-300/20 px-3 text-xs font-bold text-rose-300/80 transition hover:bg-rose-300/10 hover:text-rose-300" type="submit">Delete</button></form>
+                        <form action={deleteWhatsAppLeadAction} className="inline-flex">
+                          <input name="leadId" type="hidden" value={lead.id} />
+                          <button
+                            className={
+                              lead.queueItems.some((item) => item.status === "QUEUED" || item.status === "SENDING")
+                                ? "h-9 rounded-lg border border-rose-400/40 bg-rose-500/20 px-3 text-xs font-bold text-rose-100 transition hover:bg-rose-500/30"
+                                : "h-9 rounded-lg border border-rose-300/20 px-3 text-xs font-bold text-rose-300/80 transition hover:bg-rose-300/10 hover:text-rose-300"
+                            }
+                            type="submit"
+                          >
+                            {lead.queueItems.some((item) => item.status === "QUEUED" || item.status === "SENDING")
+                              ? "Stop & Delete"
+                              : "Delete"}
+                          </button>
+                        </form>
                       </div>
                     </td>
                   </tr>
