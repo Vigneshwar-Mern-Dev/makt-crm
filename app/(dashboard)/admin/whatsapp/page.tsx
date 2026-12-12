@@ -346,14 +346,19 @@ export default async function AdminWhatsAppPage() {
                     name="companyPhoneId"
                   >
                     <option value="">Not mapped — select a phone</option>
-                    {companyPhones.map((phone) => (
-                      <option key={phone.id} value={phone.id}>
-                        {phone.label} ({phone.phoneNumber})
-                        {phone.whatsappAccountId && phone.whatsappAccountId !== account.id
-                          ? " — mapped to another account"
-                          : ""}
-                      </option>
-                    ))}
+                    {companyPhones.map((phone) => {
+                      const displayLabel = phone.label.includes(phone.phoneNumber)
+                        ? phone.label
+                        : `${phone.label} (${phone.phoneNumber})`;
+                      return (
+                        <option key={phone.id} value={phone.id}>
+                          {displayLabel}
+                          {phone.whatsappAccountId && phone.whatsappAccountId !== account.id
+                            ? " — mapped to another account"
+                            : ""}
+                        </option>
+                      );
+                    })}
                   </select>
                   <button
                     className="rounded-md border border-sky-300/20 bg-sky-300/10 px-3 text-xs font-bold text-sky-100 transition hover:bg-sky-300/15"
