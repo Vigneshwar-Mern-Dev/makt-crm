@@ -195,6 +195,7 @@ export default async function AdminWhatsAppLeadsPage({ searchParams }: PageProps
       select: {
         id: true,
         label: true,
+        companyPhone: { select: { label: true } },
         status: true,
         autoReplyEnabled: true,
         lastHeartbeatAt: true,
@@ -230,9 +231,9 @@ export default async function AdminWhatsAppLeadsPage({ searchParams }: PageProps
           message: true,
           status: true,
           accountId: true,
-          account: { select: { label: true } },
+          account: { select: { label: true, companyPhone: { select: { label: true } } } },
           preferredAccountId: true,
-          preferredAccount: { select: { label: true } },
+          preferredAccount: { select: { label: true, companyPhone: { select: { label: true } } } },
           lastError: true,
           createdAt: true,
           updatedAt: true,
@@ -305,9 +306,18 @@ export default async function AdminWhatsAppLeadsPage({ searchParams }: PageProps
       })
     : [];
 
+  const displayAccountLabel = (
+    account?: { label: string; companyPhone?: { label: string } | null } | null,
+  ) => account?.companyPhone?.label?.trim() || account?.label || null;
+
+  const waAccountsWithPhoneLabels = waAccounts.map((account) => ({
+    ...account,
+    label: displayAccountLabel(account) ?? account.label,
+  }));
+
   const waLeadByPhone = new Map(allWaLeadsByPhone.map((lead) => [lead.phone, lead]));
   const serverNow = queryNow;
-  const estimates = buildWhatsAppQueueEstimates(activeQueueItems, waAccounts, sentItemsToday, serverNow);
+  const estimates = buildWhatsAppQueueEstimates(activeQueueItems, waAccountsWithPhoneLabels, sentItemsToday, serverNow);
   const estimateByLeadId = new Map<string, WhatsAppQueueEstimate>();
   const estimateByPhone = new Map<string, WhatsAppQueueEstimate>();
   activeQueueItems.forEach((item) => {
@@ -337,7 +347,7 @@ export default async function AdminWhatsAppLeadsPage({ searchParams }: PageProps
       hasSubmittedForm: Boolean(submittedForm || lead.formSubmittedAt),
       formToken: effectiveFormToken,
       publicFormUrl: publicBaseUrl && effectiveFormToken ? getPublicCrmFormUrl(effectiveFormToken) : null,
-      accountLabel: lead.account?.label ?? lead.preferredAccount?.label ?? null,
+      accountLabel: displayAccountLabel(lead.account) ?? displayAccountLabel(lead.preferredAccount),
       retryEligibility: evaluateWhatsAppRetry(lead),
     };
   });
