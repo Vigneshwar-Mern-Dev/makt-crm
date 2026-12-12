@@ -125,12 +125,25 @@ export default function LeadFormPage({ params }: { params: Promise<{ token: stri
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [startedTracked, setStartedTracked] = useState(false);
-  const [lang, setLang] = useState<Lang>("en");
+  const [lang, setLang] = useState<Lang>(() => {
+    if (typeof window !== "undefined") {
+      const p = new URLSearchParams(window.location.search).get("lang")?.toLowerCase() as Lang | null;
+      if (p && LANG_KEYS.includes(p)) return p;
+    }
+    return "en";
+  });
 
   const t = translations[lang];
 
   useEffect(() => {
     markFormOpenedAction(resolvedParams.token).catch(() => {});
+    const paramLang =
+      typeof window !== "undefined"
+        ? (new URLSearchParams(window.location.search).get("lang")?.toLowerCase() as Lang | null)
+        : null;
+    if (paramLang && LANG_KEYS.includes(paramLang)) {
+      return;
+    }
     getFormLanguageAction(resolvedParams.token)
       .then((preferred) => {
         if (preferred) setLang(preferred);

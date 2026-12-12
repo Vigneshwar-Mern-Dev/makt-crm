@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "./db";
 import { requireRole, requireUser } from "./session";
+import { requireOrgUser } from "./org-session";
 import type { CallLeadStatus } from "@prisma/client";
 import { LeadSource } from "./prisma-enums";
 import { autoQueueWhatsAppForCaller } from "./whatsapp-auto-queue";
@@ -500,7 +501,7 @@ export async function createManualCallLeadAction(data: {
   notes?: string;
 }) {
   try {
-    const user = await requireUser();
+    const { user, org } = await requireOrgUser();
     const phone = normalizePhone(data.phone);
 
     if (!phone) {
@@ -510,13 +511,14 @@ export async function createManualCallLeadAction(data: {
     const displayName = data.displayName.trim() || `Caller ${phone.slice(-4)}`;
     const existingLead = await db.callLead.findUnique({
       where: { phone },
-      select: { id: true },
+      select: { id: true, organizationId: true },
     });
 
     const lead = await db.callLead.upsert({
       where: { phone },
       update: {
         displayName,
+        organizationId: existingLead?.organizationId ?? org.id,
         email: optionalTrimmedUpdate(data.email),
         city: optionalTrimmedUpdate(data.city),
         language: optionalTrimmedUpdate(data.language),
@@ -528,6 +530,7 @@ export async function createManualCallLeadAction(data: {
         lastContactedAt: new Date(),
       },
       create: {
+        organizationId: org.id,
         phone,
         displayName,
         email: data.email?.trim() || null,
@@ -551,10 +554,28 @@ export async function createManualCallLeadAction(data: {
     });
 
     if (!existingLead) {
-      let companyPhone = await db.companyPhone.findFirst();
+      let companyPhone =
+        (await db.companyPhone.findFirst({
+          where: {
+            organizationId: org.id,
+            isActive: true,
+            whatsappAccount: { status: "CONNECTED", autoReplyEnabled: true },
+          },
+          orderBy: { lastSeenAt: "desc" },
+        })) ||
+        (await db.companyPhone.findFirst({
+          where: { organizationId: org.id, isActive: true },
+          orderBy: { lastSeenAt: "desc" },
+        })) ||
+        (await db.companyPhone.findFirst({
+          where: { isActive: true },
+          orderBy: { createdAt: "asc" },
+        }));
+
       if (!companyPhone) {
         companyPhone = await db.companyPhone.create({
           data: {
+            organizationId: org.id,
             phoneNumber: "MANUAL",
             label: "Manual Entry Phone",
             deviceId: "MANUAL_DEVICE",
@@ -565,6 +586,7 @@ export async function createManualCallLeadAction(data: {
 
       await db.callSession.create({
         data: {
+          organizationId: org.id,
           leadId: lead.id,
           companyPhoneId: companyPhone.id,
           callerNumber: lead.phone,
@@ -577,8 +599,7 @@ export async function createManualCallLeadAction(data: {
     }
 
     // Route the manual automation through the same company phone as the most
-    // recent call session. If there is no session, the automation is skipped
-    // rather than guessing a sender.
+    // recent call session (always send WhatsApp for manual leads even with a real name).
     const routingSession = await db.callSession.findFirst({
       where: { leadId: lead.id, deletedAt: null, isArchived: false },
       orderBy: { firstRingAt: "desc" },
@@ -590,6 +611,8 @@ export async function createManualCallLeadAction(data: {
       "MISSED",
       lead.id,
       routingSession?.companyPhoneId,
+      lead.organizationId ?? org.id,
+      { skipSavedContactCheck: true },
     );
 
     // Auto-assign new lead via round-robin / load-balanced distribution

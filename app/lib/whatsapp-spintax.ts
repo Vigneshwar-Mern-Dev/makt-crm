@@ -18,8 +18,9 @@ export function resolveSpinTax(text: string | null | undefined): string {
     return text;
   }
 
-  // Matches innermost {option1|option2|option3} blocks
-  const innerSpinRegex = /\{([^{}]+)\}/g;
+  // Matches innermost {option1|option2|...} blocks containing at least one '|',
+  // so template placeholders like {{name}} and {{formLink}} are never stripped.
+  const innerSpinRegex = /\{([^{}]*\|[^{}]*)\}/g;
   let current = text;
   let iterations = 0;
   const maxIterations = 10; // Guard against malformed cyclic brackets

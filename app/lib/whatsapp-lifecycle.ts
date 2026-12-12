@@ -26,6 +26,8 @@ type QueueWhatsAppInput = {
   allowFollowUp?: boolean;
   /** Allow post-submission confirmation messages even though the form is already FORM_SUBMITTED. */
   allowAfterSubmit?: boolean;
+  /** Skip the anti-ban queue delay so live customer bot replies & agent drawer messages send immediately. */
+  urgent?: boolean;
 };
 
 type Tx = Prisma.TransactionClient;
@@ -235,27 +237,30 @@ export async function queueWhatsAppMessage(input: QueueWhatsAppInput) {
       };
     }
 
-    const latestScheduledItem = await tx.whatsAppQueueItem.findFirst({
-      where: {
-        accountId: account.id,
-        status: { in: [...ACTIVE_QUEUE_STATUSES] },
-        isArchived: false,
-        deletedAt: null,
-      },
-      orderBy: { sendAfterAt: "desc" },
-      select: { sendAfterAt: true },
-    });
-
     const now = new Date();
-    const scheduleBase = new Date(
-      Math.max(now.getTime(), latestScheduledItem?.sendAfterAt.getTime() ?? 0),
-    );
-    const delaySeconds = randomDelaySeconds(account.minDelaySeconds, account.maxDelaySeconds);
-    const sendAfterAt = moveOutsideWhatsAppQuietTime(
-      new Date(scheduleBase.getTime() + delaySeconds * 1000),
-      account.quietHoursStart,
-      account.quietHoursEnd,
-    );
+    let sendAfterAt = now;
+    if (!normalizedInput.urgent) {
+      const latestScheduledItem = await tx.whatsAppQueueItem.findFirst({
+        where: {
+          accountId: account.id,
+          status: { in: [...ACTIVE_QUEUE_STATUSES] },
+          isArchived: false,
+          deletedAt: null,
+        },
+        orderBy: { sendAfterAt: "desc" },
+        select: { sendAfterAt: true },
+      });
+
+      const scheduleBase = new Date(
+        Math.max(now.getTime(), latestScheduledItem?.sendAfterAt.getTime() ?? 0),
+      );
+      const delaySeconds = randomDelaySeconds(account.minDelaySeconds, account.maxDelaySeconds);
+      sendAfterAt = moveOutsideWhatsAppQuietTime(
+        new Date(scheduleBase.getTime() + delaySeconds * 1000),
+        account.quietHoursStart,
+        account.quietHoursEnd,
+      );
+    }
 
     // Token preservation: reuse an existing token when available.
     const reuseToken = existingLead?.formToken ?? null;

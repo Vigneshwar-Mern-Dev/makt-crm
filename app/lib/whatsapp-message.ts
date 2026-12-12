@@ -4,13 +4,14 @@ const DEFAULT_MESSAGE = `{Welcome|Hello}! 🙏 *Welcome to ATM Franchise*
 
 {Thank you for calling us|Thank you for your call} {{name}}!
 
-Which language do you prefer? Please reply with a number (1–5):
-
+Please *reply 1–5* to get the Intro Video & details in your language:
 1️⃣ Tamil (தமிழ்)
 2️⃣ English
 3️⃣ Hindi (हिंदी)
 4️⃣ Kannada (ಕನ್ನಡ)
-5️⃣ Telugu (తెలుగు)`;
+5️⃣ Telugu (తెలుగు)
+
+Or *tap directly to open the form* 👉 {{formLink}}`;
 
 function resolveSalutation(rawName: string | null | undefined): string {
   const trimmed = String(rawName || "").trim();
@@ -35,7 +36,6 @@ export function renderWhatsAppMessage(
   formLink: string,
 ) {
   const selectedTemplate = template?.trim() || DEFAULT_MESSAGE;
-  const isLanguagePicker = selectedTemplate.toLowerCase().includes("which language do you prefer");
   const safeName = resolveSalutation(name);
   const withSpinTax = resolveSpinTax(selectedTemplate);
   const rendered = withSpinTax
@@ -43,7 +43,7 @@ export function renderWhatsAppMessage(
     .replaceAll("{{formLink}}", formLink)
     .trim();
 
-  if (isLanguagePicker || !formLink || rendered.includes(formLink)) {
+  if (!formLink || rendered.includes(formLink)) {
     return rendered;
   }
 

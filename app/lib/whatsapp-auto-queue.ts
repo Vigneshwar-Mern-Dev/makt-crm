@@ -8,25 +8,27 @@ const ANSWERED_TEMPLATE = `{Welcome|Hello}! 🙏 *Welcome to ATM Franchise*
 
 {Thank you for calling us|Thank you for your call} {{name}}!
 
-Which language do you prefer? Please reply with a number (1–5):
-
+Please *reply 1–5* to get the Intro Video & details in your language:
 1️⃣ Tamil (தமிழ்)
 2️⃣ English
 3️⃣ Hindi (हिंदी)
 4️⃣ Kannada (ಕನ್ನಡ)
-5️⃣ Telugu (తెలుగు)`;
+5️⃣ Telugu (తెలుగు)
+
+Or *tap directly to open the form* 👉 {{formLink}}`;
 
 const MISSED_TEMPLATE = `{Welcome|Hello}! 🙏 *Welcome to ATM Franchise*
 
 {Sorry we missed your call|We missed your call} {{name}}!
 
-Which language do you prefer? Please reply with a number (1–5):
-
+Please *reply 1–5* to get the Intro Video & details in your language:
 1️⃣ Tamil (தமிழ்)
 2️⃣ English
 3️⃣ Hindi (हिंदी)
 4️⃣ Kannada (ಕನ್ನಡ)
-5️⃣ Telugu (తెలుగు)`;
+5️⃣ Telugu (తెలుగు)
+
+Or *tap directly to open the form* 👉 {{formLink}}`;
 
 export async function autoQueueWhatsAppForCaller(
   callerPhone: string,
@@ -35,6 +37,7 @@ export async function autoQueueWhatsAppForCaller(
   callLeadId?: string,
   companyPhoneId?: string,
   organizationId?: string,
+  options?: { skipSavedContactCheck?: boolean },
 ): Promise<void> {
   try {
     const digitsOnly = String(callerPhone || "").replace(/\D/g, "");
@@ -45,21 +48,25 @@ export async function autoQueueWhatsAppForCaller(
       return;
     }
 
-    // Auto-skip saved phone contacts (e.g. family/personal numbers like "Mumy").
-    // Admins can still send manually using the "Send Brochure & Form" button in Call Leads.
-    const rawName = String(displayName || "").trim();
-    const lowerName = rawName.toLowerCase();
-    const isUnsavedCaller =
-      !rawName ||
-      lowerName.startsWith("caller ") ||
-      lowerName.startsWith("lead ") ||
-      lowerName.startsWith("unknown") ||
-      /^[+\d\s\-()]+$/.test(rawName);
-    if (!isUnsavedCaller) {
-      console.log(
-        `[whatsapp-auto-queue] Skipping saved contact "${rawName}" (${callerPhone}).`,
-      );
-      return;
+    // Auto-skip saved phone contacts (e.g. family/personal numbers like "Mumy") for call-tracker calls.
+    // Manual lead additions and admin "Send WA" actions bypass this check.
+    if (!options?.skipSavedContactCheck) {
+      const rawName = String(displayName || "").trim();
+      const lowerName = rawName.toLowerCase();
+      const isUnsavedCaller =
+        !rawName ||
+        lowerName === "caller" ||
+        lowerName.startsWith("caller ") ||
+        lowerName === "lead" ||
+        lowerName.startsWith("lead ") ||
+        lowerName.startsWith("unknown") ||
+        /^[+\d\s\-()]+$/.test(rawName);
+      if (!isUnsavedCaller) {
+        console.log(
+          `[whatsapp-auto-queue] Skipping saved contact "${rawName}" (${callerPhone}).`,
+        );
+        return;
+      }
     }
 
     const picked = companyPhoneId

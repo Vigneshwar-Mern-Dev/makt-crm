@@ -10,13 +10,6 @@ import makeWASocket, {
   useMultiFileAuthState as loadMultiFileAuthState,
 } from "@whiskeysockets/baileys";
 
-const POLL_OPTIONS = [
-  "Tamil (தமிழ்)",
-  "English",
-  "Hindi (हिंदी)",
-  "Kannada (ಕನ್ನಡ)",
-  "Telugu (తెలుగు)",
-];
 const POLL_OPTION_TO_LANGUAGE = {
   "Tamil (தமிழ்)": "Tamil",
   English: "English",
@@ -24,7 +17,6 @@ const POLL_OPTION_TO_LANGUAGE = {
   "Kannada (ಕನ್ನಡ)": "Kannada",
   "Telugu (తెలుగు)": "Telugu",
 };
-const MAX_STORED_POLLS = 500;
 const sentPolls = new Map();
 
 function pollJsonReplacer(_key, value) {
@@ -80,24 +72,10 @@ function saveSentPolls() {
   }
 }
 
-function rememberPoll(pollId, entry) {
-  if (!pollId || !entry?.message) return;
-  sentPolls.set(pollId, entry);
-  if (sentPolls.size > MAX_STORED_POLLS) {
-    const oldestKey = sentPolls.keys().next().value;
-    if (oldestKey) sentPolls.delete(oldestKey);
-  }
-  saveSentPolls();
-}
-
 function forgetPoll(pollId) {
   if (sentPolls.delete(pollId)) {
     saveSentPolls();
   }
-}
-
-function isLanguagePickerMessage(messageText) {
-  return String(messageText || "").toLowerCase().includes("which language do you prefer");
 }
 
 const CRM_BASE_URL = (process.env.CRM_BASE_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
@@ -254,8 +232,10 @@ async function processOutboxOnce() {
       return { hasWork: true };
     }
 
-    // Anti-ban randomized delay before sending
-    const delayMs = randomDelay(outbox.settings?.minDelaySeconds, outbox.settings?.maxDelaySeconds);
+    // Anti-ban randomized delay before sending (fallback to short 2-5s for instant bot replies when sendAfterAt <= now)
+    const minDelay = outbox.account?.minDelaySeconds ?? outbox.settings?.minDelaySeconds;
+    const maxDelay = outbox.account?.maxDelaySeconds ?? outbox.settings?.maxDelaySeconds;
+    const delayMs = randomDelay(minDelay, maxDelay);
     console.log(`[baileys] Waiting ${Math.round(delayMs / 1000)}s before sending to ${outbox.lead.phone}.`);
     await sleep(delayMs);
 
@@ -291,42 +271,10 @@ async function processOutboxOnce() {
       }
     }
 
-    // 1. Send text message (for language picker, send greeting + native tappable Poll + 1-5 fallback hint)
-    let sentProviderMessageId = null;
-    if (isLanguagePickerMessage(outbox.lead.message)) {
-      const greetingOnly = outbox.lead.message.split(/which language do you prefer/i)[0].trim();
-      const promptText = [
-        greetingOnly,
-        "Please tap your language below 👇 (or reply 1-Tamil, 2-English, 3-Hindi, 4-Kannada, 5-Telugu)",
-      ]
-        .filter(Boolean)
-        .join("\n\n");
-      if (promptText) {
-        const textMsg = await sock.sendMessage(jid, { text: promptText });
-        sentProviderMessageId = textMsg?.key?.id || null;
-      }
-      const pollMsg = await sock.sendMessage(jid, {
-        poll: {
-          name: "Which language do you prefer?",
-          values: POLL_OPTIONS,
-          selectableCount: 1,
-        },
-      });
-      if (!sentProviderMessageId) {
-        sentProviderMessageId = pollMsg?.key?.id || null;
-      }
-      if (pollMsg?.key?.id && pollMsg?.message) {
-        rememberPoll(pollMsg.key.id, {
-          message: pollMsg.message,
-          phone: outbox.lead.phone,
-        });
-      }
-      console.log(`[baileys] Sent greeting + native language Poll to ${outbox.lead.phone} (id=${pollMsg?.key?.id || "none"}).`);
-    } else {
-      const textMsg = await sock.sendMessage(jid, { text: outbox.lead.message });
-      sentProviderMessageId = textMsg?.key?.id || null;
-      console.log(`[baileys] Sent text message to ${outbox.lead.phone}.`);
-    }
+    // 1. Send ONE crisp welcome/reply message (Type 1-5 OR Click direct form link — no Poll)
+    const textMsg = await sock.sendMessage(jid, { text: outbox.lead.message });
+    const sentProviderMessageId = textMsg?.key?.id || null;
+    console.log(`[baileys] Sent text message to ${outbox.lead.phone} (id=${sentProviderMessageId || "none"}).`);
 
     // 2. Send RAW playable MP4 Video natively (NO PDF, NO links!)
     if (shouldAttachMedia(outbox.lead.message)) {

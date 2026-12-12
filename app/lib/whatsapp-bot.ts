@@ -95,8 +95,17 @@ _ఆపడానికి STOP అని reply చేయండి._`,
 
 export function matchLanguageSelection(text: string): { category: BotKeywordCategory; language: SupportedLanguage } | null {
   const normalized = text.toLowerCase().trim();
+  const stripped = normalized.replace(/^[#*.\s]+|[.)!\s]+$/g, "");
   for (const entry of LANGUAGE_PATTERNS) {
-    if (entry.patterns.includes(normalized)) {
+    if (entry.patterns.includes(normalized) || entry.patterns.includes(stripped)) {
+      return { category: entry.category, language: entry.label };
+    }
+    // Also match inputs like "1 tamil", "option 2", "1. tamil"
+    const digit = entry.patterns[0];
+    if (
+      new RegExp(`^(?:option\\s*)?${digit}(?:[.):\\-\\s]+.*)?$`).test(normalized) ||
+      (normalized.length <= 24 && entry.patterns.some((p) => p.length > 2 && normalized.includes(p)))
+    ) {
       return { category: entry.category, language: entry.label };
     }
   }
@@ -268,6 +277,7 @@ export async function processInboundBotReply(input: {
         callLeadId,
         source: `bot_lang_${langMatch.language.toLowerCase()}`,
         allowFollowUp: true,
+        urgent: true,
       }).catch((err) => {
         console.error("[whatsapp-bot] Failed to queue language reply:", err);
       });
@@ -306,6 +316,7 @@ export async function processInboundBotReply(input: {
         callLeadId,
         source: "bot_dnc_confirm",
         allowFollowUp: true,
+        urgent: true,
       }).catch(() => {});
     }
 
@@ -374,6 +385,7 @@ export async function processInboundBotReply(input: {
       callLeadId,
       source: `bot_${category.toLowerCase()}`,
       allowFollowUp: true,
+      urgent: true,
     }).catch((err) => {
       console.error("[whatsapp-bot] Failed to queue bot reply:", err);
     });

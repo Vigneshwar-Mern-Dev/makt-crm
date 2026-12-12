@@ -57,6 +57,7 @@ export async function POST(request: Request) {
     const created = await db.whatsAppLead.create({
       data: {
         accountId: account?.id ?? null,
+        preferredAccountId: account?.id ?? null,
         phone,
         displayName: `Caller ${phone.slice(-4)}`,
         status: WhatsAppLeadStatus.REPLIED,
@@ -75,7 +76,21 @@ export async function POST(request: Request) {
       },
     });
 
-    return NextResponse.json({ ok: true, action: "created_from_unknown", leadId: created.id });
+    // Also run keyword / language-selection bot for first-time inbound messages
+    const botResult = await processInboundBotReply({
+      phone,
+      message,
+      callLeadId: callLead.id,
+      accountId: account?.id,
+      displayName: callLead.displayName,
+    }).catch(() => null);
+
+    return NextResponse.json({
+      ok: true,
+      action: "created_from_unknown",
+      leadId: created.id,
+      botHandled: botResult?.handled ?? false,
+    });
   }
 
   if (lead.status === WhatsAppLeadStatus.DO_NOT_CONTACT) {
@@ -114,7 +129,7 @@ export async function POST(request: Request) {
       phone,
       message,
       callLeadId: callLead.id,
-      accountId: lead?.accountId ?? account?.id,
+      accountId: account?.id ?? lead?.accountId,
       displayName: callLead.displayName,
     });
   } catch (botErr) {

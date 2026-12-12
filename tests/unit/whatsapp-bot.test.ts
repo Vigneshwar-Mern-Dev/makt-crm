@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { matchCategory, BOT_TEMPLATES } from "@/app/lib/whatsapp-bot";
+import { matchCategory, matchLanguageSelection, BOT_TEMPLATES, LANGUAGE_TEMPLATES } from "@/app/lib/whatsapp-bot";
+import { renderWhatsAppMessage } from "@/app/lib/whatsapp-message";
 
 describe("Bilingual WhatsApp Auto-Reply Bot Keyword Matcher", () => {
   describe("matchCategory", () => {
@@ -58,6 +59,43 @@ describe("Bilingual WhatsApp Auto-Reply Bot Keyword Matcher", () => {
     it("contains urgent priority reassurance for URGENT_CALL", () => {
       expect(BOT_TEMPLATES.URGENT_CALL).toContain("HIGH PRIORITY");
       expect(BOT_TEMPLATES.URGENT_CALL).toContain("15–30 நிமிடங்களில்");
+      expect(BOT_TEMPLATES.DNC).not.toContain("MAKT");
+      expect(BOT_TEMPLATES.INVESTMENT).not.toContain("MAKT");
+      expect(BOT_TEMPLATES.LOCATION).not.toContain("MAKT");
+    });
+  });
+
+  describe("matchLanguageSelection", () => {
+    it("matches digits, formatted variants, and language names for all 5 languages", () => {
+      expect(matchLanguageSelection("1")?.language).toBe("Tamil");
+      expect(matchLanguageSelection("1.")?.language).toBe("Tamil");
+      expect(matchLanguageSelection("1 tamil")?.language).toBe("Tamil");
+      expect(matchLanguageSelection("2")?.language).toBe("English");
+      expect(matchLanguageSelection("option 2")?.language).toBe("English");
+      expect(matchLanguageSelection("3")?.language).toBe("Hindi");
+      expect(matchLanguageSelection("हिंदी")?.language).toBe("Hindi");
+      expect(matchLanguageSelection("4")?.language).toBe("Kannada");
+      expect(matchLanguageSelection("5")?.language).toBe("Telugu");
+      expect(matchLanguageSelection("telugu")?.language).toBe("Telugu");
+      expect(matchLanguageSelection("hello there")).toBeNull();
+    });
+
+    it("includes intro video & formLink without PDF/EPS in all language templates", () => {
+      for (const template of Object.values(LANGUAGE_TEMPLATES)) {
+        expect(template).toContain("{{formLink}}");
+        expect(template).not.toContain("MAKT");
+        expect(template).not.toContain("EPS");
+      }
+    });
+  });
+
+  describe("renderWhatsAppMessage", () => {
+    it("falls back generic Caller names to Sir/Madam and preserves clickable formLink", () => {
+      const rendered = renderWhatsAppMessage(null, "Caller", "https://apply.atmfranchise.in/atm-franchise/abc123token4567");
+      expect(rendered).toContain("Sir/Madam");
+      expect(rendered).toContain("1️⃣ Tamil");
+      expect(rendered).toContain("https://apply.atmfranchise.in/atm-franchise/abc123token4567");
+      expect(rendered).not.toContain("MAKT");
     });
   });
 });

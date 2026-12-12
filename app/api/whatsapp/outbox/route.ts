@@ -138,20 +138,20 @@ export async function GET(request: Request) {
   // No silent fallback to "first account" to prevent misconfigured workers from
   // stealing another account's queue.
   const url = new URL(request.url);
-  const accountId = url.searchParams.get("accountId");
+  const accountId = url.searchParams.get("accountId")?.trim();
 
-  let account = null;
-  if (accountId) {
-    account = await db.whatsAppAccount.findUnique({ where: { id: accountId } });
-  } else {
-    account = await db.whatsAppAccount.findFirst({
-      orderBy: { createdAt: "asc" },
-    });
+  if (!accountId) {
+    return NextResponse.json(
+      { error: "accountId query parameter is required." },
+      { status: 400 },
+    );
   }
+
+  const account = await db.whatsAppAccount.findUnique({ where: { id: accountId } });
 
   if (!account) {
     return NextResponse.json(
-      { error: "No WhatsApp account found. Configure an account in the admin panel first." },
+      { error: "WhatsApp account not found." },
       { status: 404 },
     );
   }
@@ -262,7 +262,7 @@ export async function GET(request: Request) {
 
     const candidate = await tx.whatsAppQueueItem.findFirst({
       where: {
-        OR: [{ accountId: account.id }, { accountId: null }],
+        accountId: account.id,
         status: "QUEUED",
         sendAfterAt: { lte: claimNow },
         isArchived: false,

@@ -42,4 +42,10 @@ describe("WhatsApp SpinTax Engine", () => {
     const malformed = "{unclosed block without ending";
     expect(resolveSpinTax(malformed)).toBe(malformed);
   });
+
+  it("preserves double-brace placeholders like {{name}} and {{formLink}}", () => {
+    const template = "{Hi|Hello} {{name}}! Open {{formLink}}";
+    const result = resolveSpinTax(template);
+    expect(result).toMatch(/^(Hi|Hello) \{\{name\}\}! Open \{\{formLink\}\}$/);
+  });
 });

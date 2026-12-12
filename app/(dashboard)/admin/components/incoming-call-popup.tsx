@@ -163,7 +163,7 @@ export function IncomingCallPopup() {
   );
 
   return (
-    <div className={`fixed bottom-5 right-5 z-[60] w-[min(calc(100vw-2.5rem),400px)] rounded-lg border p-4 shadow-2xl ${isRinging ? "border-emerald-300/35 bg-[#0d1512] shadow-emerald-950/40" : "border-cyan-300/30 bg-[#0d1118] shadow-cyan-950/40"}`}>
+    <div className={`fixed bottom-5 right-5 z-30 w-[min(calc(100vw-2.5rem),400px)] rounded-lg border p-4 shadow-2xl ${isRinging ? "border-emerald-300/35 bg-[#0d1512] shadow-emerald-950/40" : "border-cyan-300/30 bg-[#0d1118] shadow-cyan-950/40"}`}>
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">

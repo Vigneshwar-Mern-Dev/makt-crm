@@ -7,7 +7,7 @@ import { requireOrgRole } from "@/app/lib/org-session";
 import { WhatsAppConnectionStatus, WhatsAppLeadStatus } from "@/app/lib/prisma-enums";
 import { queueWhatsAppMessage } from "@/app/lib/whatsapp-lifecycle";
 import { evaluateWhatsAppRetry } from "@/app/lib/whatsapp-retry";
-import { pickWhatsAppAccount } from "@/app/lib/whatsapp-account-picker";
+import { pickWhatsAppAccount, pickWhatsAppAccountForCall } from "@/app/lib/whatsapp-account-picker";
 import { hasCompletedWhatsAppDelivery } from "@/app/lib/whatsapp-delivery-status";
 
 function formString(formData: FormData, key: string) {
@@ -768,13 +768,28 @@ export async function manualQueueWhatsAppForCallLeadAction(callLeadId: string) {
 
   const callLead = await db.callLead.findUnique({
     where: { id: callLeadId },
+    select: {
+      id: true,
+      phone: true,
+      displayName: true,
+      organizationId: true,
+      sessions: {
+        where: { deletedAt: null, isArchived: false },
+        orderBy: { firstRingAt: "desc" },
+        take: 1,
+        select: { companyPhoneId: true },
+      },
+    },
   });
 
   if (!callLead || !callLead.phone) {
     return;
   }
 
-  const picked = await pickWhatsAppAccount(callLead.phone);
+  const companyPhoneId = callLead.sessions[0]?.companyPhoneId;
+  const picked = companyPhoneId
+    ? await pickWhatsAppAccountForCall(companyPhoneId, callLead.phone)
+    : await pickWhatsAppAccount(callLead.phone);
   if (!picked) {
     console.warn(`[manualQueue] No eligible account for ${callLead.phone}.`);
     return;
@@ -787,8 +802,10 @@ export async function manualQueueWhatsAppForCallLeadAction(callLeadId: string) {
     message: null,
     consentAt: new Date(),
     callLeadId: callLead.id,
+    organizationId: callLead.organizationId,
     source: "manual_call_lead",
     routingReason: picked.reason,
+    allowFollowUp: true,
   });
 
   revalidatePath("/admin/calls/leads");
@@ -951,27 +968,64 @@ export async function sendCustomWhatsAppMessageAction(data: {
       return { error: "Valid phone number and message are required." };
     }
 
-    const account =
-      (await db.whatsAppAccount.findFirst({
-        where: { autoReplyEnabled: true, status: "CONNECTED" },
-        orderBy: { lastAssignedAt: "asc" },
-      })) ||
-      (await db.whatsAppAccount.findFirst({
-        orderBy: { createdAt: "asc" },
-      }));
+    let routedAccountId: string | null = null;
+    let routingReason: string | undefined;
 
-    if (!account) {
+    if (data.callLeadId) {
+      const latestSession = await db.callSession.findFirst({
+        where: { leadId: data.callLeadId, deletedAt: null, isArchived: false },
+        orderBy: { firstRingAt: "desc" },
+        select: { companyPhoneId: true },
+      });
+      if (latestSession?.companyPhoneId) {
+        const picked = await pickWhatsAppAccountForCall(latestSession.companyPhoneId, phone);
+        routedAccountId = picked?.accountId ?? null;
+        routingReason = picked?.reason;
+      }
+    }
+
+    if (!routedAccountId) {
+      const picked = await pickWhatsAppAccount(phone);
+      routedAccountId = picked?.accountId ?? null;
+      routingReason = picked?.reason;
+    }
+
+    if (!routedAccountId) {
+      const fallbackAccount =
+        (await db.whatsAppAccount.findFirst({
+          where: { autoReplyEnabled: true, status: "CONNECTED" },
+          orderBy: { lastAssignedAt: "asc" },
+          select: { id: true },
+        })) ||
+        (await db.whatsAppAccount.findFirst({
+          orderBy: { createdAt: "asc" },
+          select: { id: true },
+        }));
+      routedAccountId = fallbackAccount?.id ?? null;
+    }
+
+    if (!routedAccountId) {
       return { error: "No active WhatsApp sender account configured." };
     }
 
     const result = await queueWhatsAppMessage({
-      accountId: account.id,
+      accountId: routedAccountId,
       phone,
       displayName: data.displayName || "Customer",
       message,
       callLeadId: data.callLeadId,
       source: `agent_${user.username}`,
+      routingReason,
+      allowFollowUp: true,
+      allowAfterSubmit: true,
+      urgent: true,
     });
+
+    if (!result.queued) {
+      return {
+        error: `Message could not be queued (${result.reason?.replace(/_/g, " ") || "skipped"}).`,
+      };
+    }
 
     if (data.callLeadId) {
       await db.callActivity.create({

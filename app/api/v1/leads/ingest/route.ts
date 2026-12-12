@@ -230,7 +230,8 @@ export async function POST(req: NextRequest) {
           "MISSED",
           lead.id,
           routingSession?.companyPhoneId,
-          org.id
+          org.id,
+          { skipSavedContactCheck: true },
         );
       }
     } catch (waErr) {
