@@ -1,14 +1,31 @@
 import { resolveSpinTax } from "./whatsapp-spintax";
 
-const DEFAULT_MESSAGE = `{வணக்கம்|ஹலோ|Hi} {{name}}! 🙏
+const DEFAULT_MESSAGE = `{Welcome|Hello}! 🙏 *Welcome to ATM Franchise*
 
-{ATM Franchise-ஐ தொடர்பு கொண்டதற்கு நன்றி|MAKT ATM Franchise பற்றி விசாரித்தமைக்கு நன்றி}.
+{Thank you for calling us|Thank you for your call} {{name}}!
 
-{உங்கள் விவரங்களை இந்த பாதுகாப்பான லிங்க் மூலம் பூர்த்தி செய்யுங்கள்|கீழே உள்ள லிங்கை கிளிக் செய்து விவரங்களை பதிவு செய்யவும்}:
-👉 {{formLink}}
+Which language do you prefer? Please reply with a number (1–5):
 
-{எங்கள் குழு உங்கள் விவரங்களை ஆய்வு செய்து விரைவில் உங்களைத் தொடர்பு கொள்ளும்|எங்கள் அணி விரைவில் உங்களை அழைத்து முழு விவரங்களையும் வழங்கும்}.
-{நன்றி! 🙏|நன்றி 😊}`;
+1️⃣ Tamil (தமிழ்)
+2️⃣ English
+3️⃣ Hindi (हिंदी)
+4️⃣ Kannada (ಕನ್ನಡ)
+5️⃣ Telugu (తెలుగు)`;
+
+function resolveSalutation(rawName: string | null | undefined): string {
+  const trimmed = String(rawName || "").trim();
+  if (!trimmed) return "Sir/Madam";
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.startsWith("caller ") ||
+    lower.startsWith("lead ") ||
+    lower.startsWith("unknown") ||
+    /^[+\d\s\-()]+$/.test(trimmed)
+  ) {
+    return "Sir/Madam";
+  }
+  return trimmed;
+}
 
 export function renderWhatsAppMessage(
   template: string | null | undefined,
@@ -16,18 +33,20 @@ export function renderWhatsAppMessage(
   formLink: string,
 ) {
   const selectedTemplate = template?.trim() || DEFAULT_MESSAGE;
+  const isLanguagePicker = selectedTemplate.toLowerCase().includes("which language do you prefer");
+  const safeName = resolveSalutation(name);
   const withSpinTax = resolveSpinTax(selectedTemplate);
   const rendered = withSpinTax
-    .replaceAll("{{name}}", name)
+    .replaceAll("{{name}}", safeName)
     .replaceAll("{{formLink}}", formLink)
     .trim();
 
-  if (!formLink || rendered.includes(formLink)) {
+  if (isLanguagePicker || !formLink || rendered.includes(formLink)) {
     return rendered;
   }
 
   return `${rendered}
 
-உங்கள் விவரங்களை இந்த பாதுகாப்பான லிங்க் மூலம் பூர்த்தி செய்யுங்கள்:
+Please share your details using this secure link:
 👉 ${formLink}`;
 }
