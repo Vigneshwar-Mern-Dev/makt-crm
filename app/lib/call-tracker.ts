@@ -729,8 +729,11 @@ export async function ingestCallEvent(input: CallTrackerEventInput) {
     !input.skipAutoReply &&
     Date.now() - input.occurredAt.getTime() <= AUTO_WHATSAPP_MAX_EVENT_AGE_MS;
 
+  const isSavedContact = Boolean(cleanText(input.localContactName));
+
   if (
     isFreshLiveEvent &&
+    !isSavedContact &&
     !txResult.duplicate &&
     !txResult.ignored &&
     input.callDirection === "INCOMING" &&

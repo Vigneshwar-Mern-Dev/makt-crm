@@ -45,6 +45,23 @@ export async function autoQueueWhatsAppForCaller(
       return;
     }
 
+    // Auto-skip saved phone contacts (e.g. family/personal numbers like "Mumy").
+    // Admins can still send manually using the "Send Brochure & Form" button in Call Leads.
+    const rawName = String(displayName || "").trim();
+    const lowerName = rawName.toLowerCase();
+    const isUnsavedCaller =
+      !rawName ||
+      lowerName.startsWith("caller ") ||
+      lowerName.startsWith("lead ") ||
+      lowerName.startsWith("unknown") ||
+      /^[+\d\s\-()]+$/.test(rawName);
+    if (!isUnsavedCaller) {
+      console.log(
+        `[whatsapp-auto-queue] Skipping saved contact "${rawName}" (${callerPhone}).`,
+      );
+      return;
+    }
+
     const picked = companyPhoneId
       ? await pickWhatsAppAccountForCall(companyPhoneId, callerPhone)
       : await pickWhatsAppAccount(callerPhone);
