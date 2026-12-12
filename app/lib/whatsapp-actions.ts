@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/app/lib/db";
 import { requireRole, requireUser } from "@/app/lib/session";
-import { requireOrgRole } from "@/app/lib/org-session";
+import { requireOrgRole, requireOrgUser } from "@/app/lib/org-session";
 import { WhatsAppConnectionStatus, WhatsAppLeadStatus } from "@/app/lib/prisma-enums";
 import { queueWhatsAppMessage } from "@/app/lib/whatsapp-lifecycle";
 import { evaluateWhatsAppRetry } from "@/app/lib/whatsapp-retry";
@@ -317,7 +317,7 @@ export async function createWhatsAppLeadAction(formData: FormData) {
 }
 
 export async function deleteWhatsAppLeadAction(formData: FormData) {
-  const admin = await requireRole("ADMIN");
+  await requireRole("ADMIN");
   const leadId = formString(formData, "leadId");
 
   if (!leadId) {
@@ -330,64 +330,64 @@ export async function deleteWhatsAppLeadAction(formData: FormData) {
   });
 
   if (lead) {
-    const now = new Date();
-    const callLead = await db.callLead.findUnique({
-      where: { phone: lead.phone },
-      select: { id: true },
-    });
-
     await db.$transaction([
-      db.whatsAppLead.update({
+      db.formSubmission.deleteMany({
+        where: { whatsappLeadId: lead.id },
+      }),
+      db.whatsAppQueueItem.deleteMany({
+        where: { whatsappLeadId: lead.id },
+      }),
+      db.whatsAppLead.delete({
         where: { id: lead.id },
-        data: {
-          status: WhatsAppLeadStatus.CANCELLED,
-          isArchived: true,
-          archivedAt: now,
-          archivedBy: admin.id,
-          deletedAt: now,
-          deletedBy: admin.id,
-        },
       }),
-      db.whatsAppQueueItem.updateMany({
-        where: { whatsappLeadId: lead.id },
-        data: {
-          status: "CANCELLED",
-          cancelledAt: now,
-          isArchived: true,
-          archivedAt: now,
-          archivedBy: admin.id,
-          deletedAt: now,
-          deletedBy: admin.id,
-        },
-      }),
-      db.formSubmission.updateMany({
-        where: { whatsappLeadId: lead.id },
-        data: {
-          isArchived: true,
-          archivedAt: now,
-          archivedBy: admin.id,
-          deletedAt: now,
-          deletedBy: admin.id,
-        },
-      }),
-      ...(callLead
-        ? [
-            db.callActivity.create({
-              data: {
-                leadId: callLead.id,
-                userId: admin.id,
-                actionType: "ARCHIVED",
-                description: "WhatsApp lead archived by admin",
-                metadata: { whatsappLeadId: lead.id },
-              },
-            }),
-          ]
-        : []),
     ]);
   }
 
   revalidatePath("/admin/whatsapp");
   revalidatePath("/admin/whatsapp/leads");
+}
+
+/**
+ * Permanently deletes all FAILED WhatsApp leads (and their queue items/unsubmitted forms)
+ * from the database. Never touches leads with a submitted form.
+ */
+export async function purgeFailedWhatsAppLeadsAction(): Promise<{ deletedCount: number }> {
+  const { org } = await requireOrgUser();
+
+  const failedLeads = await db.whatsAppLead.findMany({
+    where: {
+      organizationId: org.id,
+      OR: [
+        { status: WhatsAppLeadStatus.FAILED },
+        { queueItems: { some: { status: "FAILED" } } },
+      ],
+      formSubmissions: {
+        none: { status: "FORM_SUBMITTED" },
+      },
+    },
+    select: { id: true },
+  });
+
+  const ids = failedLeads.map((l) => l.id);
+  if (ids.length === 0) {
+    return { deletedCount: 0 };
+  }
+
+  await db.$transaction([
+    db.formSubmission.deleteMany({
+      where: { whatsappLeadId: { in: ids } },
+    }),
+    db.whatsAppQueueItem.deleteMany({
+      where: { whatsappLeadId: { in: ids } },
+    }),
+    db.whatsAppLead.deleteMany({
+      where: { id: { in: ids } },
+    }),
+  ]);
+
+  revalidatePath("/admin/whatsapp");
+  revalidatePath("/admin/whatsapp/leads");
+  return { deletedCount: ids.length };
 }
 
 export async function deleteCallLeadDirectAction(formData: FormData) {

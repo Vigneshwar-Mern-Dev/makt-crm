@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { WhatsAppLeadStatus } from "@/app/lib/prisma-enums";
 import {
+  purgeFailedWhatsAppLeadsAction,
   retryFailedLeadsAction,
   deleteWhatsAppLeadAction,
   manualQueueWhatsAppForCallLeadAction,
@@ -572,9 +573,19 @@ return (
               Clean up failed & awaiting
             </button>
             {failedCount > 0 && (
-              <button className="h-9 rounded-lg border border-rose-300/20 bg-rose-300/10 px-3 text-xs font-bold text-rose-100 transition hover:bg-rose-300/15" type="button" onClick={() => { setRetryResult(null); setShowRetryConfirm(true); }}>
-                Retry failed ({retryPreview.retryable}/{retryPreview.totalFailed} retryable)
-              </button>
+              <form
+                action={async () => {
+                  await purgeFailedWhatsAppLeadsAction();
+                }}
+                className="inline-flex"
+              >
+                <button
+                  className="h-9 rounded-lg border border-rose-400/40 bg-rose-500/20 px-3 text-xs font-bold text-rose-100 transition hover:bg-rose-500/30"
+                  type="submit"
+                >
+                  Delete all failed ({failedCount})
+                </button>
+              </form>
             )}
           </div>
         </div>
@@ -756,7 +767,6 @@ return (
                     <td className="py-3 text-right">
                       <div className="flex justify-end gap-2">
                         <button type="button" onClick={() => setExpandedLeadId((current) => current === lead.id ? null : lead.id)} className="h-9 rounded-lg border border-white/10 px-3 text-xs font-bold text-slate-200 transition hover:bg-white/10">{expandedLeadId === lead.id ? "Hide" : "Details"}</button>
-                        {lead.retryEligibility.retryable && <form action={retryWhatsAppLeadAction} className="inline-flex"><input name="leadId" type="hidden" value={lead.id} /><button className="h-9 rounded-lg border border-emerald-300/20 bg-emerald-300/10 px-3 text-xs font-bold text-emerald-100 transition hover:bg-emerald-300/15" type="submit">Retry</button></form>}
                         <form action={deleteWhatsAppLeadAction} className="inline-flex"><input name="leadId" type="hidden" value={lead.id} /><button className="h-9 rounded-lg border border-rose-300/20 px-3 text-xs font-bold text-rose-300/80 transition hover:bg-rose-300/10 hover:text-rose-300" type="submit">Delete</button></form>
                       </div>
                     </td>
