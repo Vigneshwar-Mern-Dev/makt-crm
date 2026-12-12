@@ -17,10 +17,10 @@ const NAME_MAX_LENGTH = 120;
 const CITY_MAX_LENGTH = 120;
 
 function formLinkTtlMs() {
-  const configuredDays = Number.parseInt(process.env.FORM_LINK_TTL_DAYS ?? "30", 10);
+  const configuredDays = Number.parseInt(process.env.FORM_LINK_TTL_DAYS ?? "90", 10);
   const days = Number.isFinite(configuredDays) && configuredDays > 0
     ? Math.min(configuredDays, 365)
-    : 30;
+    : 90;
 
   return days * 24 * 60 * 60 * 1000;
 }
@@ -116,7 +116,8 @@ function isValidFormToken(token: string) {
   return token.length >= FORM_TOKEN_MIN_LENGTH && token.length <= FORM_TOKEN_MAX_LENGTH;
 }
 
-async function resolveFormContext(token: string) {
+async function resolveFormContext(rawToken: string) {
+  const token = String(rawToken || "").trim();
   const existingSubmission = await db.formSubmission.findUnique({
     where: { formToken: token },
     select: { deletedAt: true, isArchived: true, status: true },
@@ -160,8 +161,6 @@ async function resolveFormContext(token: string) {
 
   if (
     queueItem &&
-    !queueItem.callLead?.deletedAt &&
-    !queueItem.callLead?.isArchived &&
     !queueItem.whatsappLead.deletedAt &&
     !queueItem.whatsappLead.isArchived
   ) {
@@ -169,11 +168,16 @@ async function resolveFormContext(token: string) {
       return null;
     }
 
+    const activeCallLeadId =
+      queueItem.callLeadId && !queueItem.callLead?.deletedAt && !queueItem.callLead?.isArchived
+        ? queueItem.callLeadId
+        : null;
+
     return {
       queueItem,
       whatsappLead: queueItem.whatsappLead,
       phone: queueItem.phone,
-      callLeadId: queueItem.callLeadId,
+      callLeadId: activeCallLeadId,
     };
   }
 
@@ -200,15 +204,14 @@ async function resolveFormContext(token: string) {
     select: { id: true, deletedAt: true, isArchived: true },
   });
 
-  if (callLead?.deletedAt || callLead?.isArchived) {
-    return null;
-  }
+  const activeCallLeadId =
+    callLead && !callLead.deletedAt && !callLead.isArchived ? callLead.id : null;
 
   return {
     queueItem: null,
     whatsappLead,
     phone: whatsappLead.phone,
-    callLeadId: callLead?.id ?? null,
+    callLeadId: activeCallLeadId,
   };
 }
 
