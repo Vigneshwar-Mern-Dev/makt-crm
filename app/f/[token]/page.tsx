@@ -1,12 +1,18 @@
 "use client";
 
 import { useEffect, useState, use } from "react";
-import { markFormOpenedAction, markFormStartedAction, submitFormAction } from "./actions";
+import {
+  getFormLanguageAction,
+  markFormOpenedAction,
+  markFormStartedAction,
+  submitFormAction,
+} from "./actions";
 
 const translations = {
   ta: {
+    label: "தமிழ்",
     title: "தொடர்பு விவரங்கள்",
-    subtitle: "MAKT ATM Franchise பற்றி எங்கள் குழு உங்களுக்கு உதவ கீழே உங்கள் விவரங்களை வழங்கவும்.",
+    subtitle: "ATM Franchise பற்றி எங்கள் குழு உங்களுக்கு உதவ கீழே உங்கள் விவரங்களை வழங்கவும்.",
     fullName: "முழு பெயர்",
     namePlaceholder: "எ.கா. ராமேஷ் குமார்",
     city: "நகரம் / இடம்",
@@ -23,12 +29,11 @@ const translations = {
     successMessage: "உங்கள் விவரங்கள் வெற்றிகரமாக பெறப்பட்டன. எங்கள் குழு விரைவில் உங்களைத் தொடர்பு கொள்ளும்.",
     required: "*",
     errorDefault: "எதிர்பாராத பிழை ஏற்பட்டது. மீண்டும் முயற்சிக்கவும்.",
-    langSwitch: "English",
-    langFlag: "🇬🇧",
   },
   en: {
+    label: "English",
     title: "Contact Details",
-    subtitle: "Please provide your details below so our team can assist you with the MAKT ATM Franchise.",
+    subtitle: "Please provide your details below so our team can assist you with the ATM Franchise.",
     fullName: "Full Name",
     namePlaceholder: "e.g. Ramesh Kumar",
     city: "City / Location",
@@ -45,12 +50,74 @@ const translations = {
     successMessage: "Your details have been received successfully. Our team will contact you shortly.",
     required: "*",
     errorDefault: "An unexpected error occurred. Please try again.",
-    langSwitch: "தமிழ்",
-    langFlag: "🇮🇳",
+  },
+  hi: {
+    label: "हिंदी",
+    title: "संपर्क विवरण",
+    subtitle: "ATM Franchise के लिए हमारी टीम की सहायता हेतु कृपया नीचे अपनी जानकारी भरें।",
+    fullName: "पूरा नाम",
+    namePlaceholder: "जैसे रमेश कुमार",
+    city: "शहर / स्थान",
+    cityPlaceholder: "जैसे दिल्ली / मुंबई",
+    propertyType: "संपत्ति का प्रकार",
+    ownProperty: "अपनी संपत्ति",
+    rentalProperty: "किराए की संपत्ति",
+    mapsLocation: "Google Maps लोकेशन",
+    openMaps: "📍 Maps खोलें",
+    mapsPlaceholder: "Google Maps लिंक यहाँ पेस्ट करें...",
+    submit: "विवरण सबमिट करें",
+    submitting: "सबमिट हो रहा है...",
+    thankYou: "धन्यवाद! 🙏",
+    successMessage: "आपका विवरण सफलतापूर्वक प्राप्त हो गया है। हमारी टीम जल्द ही आपसे संपर्क करेगी।",
+    required: "*",
+    errorDefault: "एक त्रुटि हुई। कृपया पुनः प्रयास करें।",
+  },
+  kn: {
+    label: "ಕನ್ನಡ",
+    title: "ಸಂಪರ್ಕ ವಿವರಗಳು",
+    subtitle: "ATM Franchise ಕುರಿತು ನಮ್ಮ ತಂಡ ನಿಮಗೆ ಸಹಾಯ ಮಾಡಲು ಕೆಳಗಿನ ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ.",
+    fullName: "ಪೂರ್ಣ ಹೆಸರು",
+    namePlaceholder: "ಉದಾ. ರಮೇಶ್ ಕುಮಾರ್",
+    city: "ನಗರ / ಸ್ಥಳ",
+    cityPlaceholder: "ಉದಾ. ಬೆಂಗಳೂರು",
+    propertyType: "ಆಸ್ತಿ ಪ್ರಕಾರ",
+    ownProperty: "ಸ್ವಂತ ಆಸ್ತಿ",
+    rentalProperty: "ಬಾಡಿಗೆ ಆಸ್ತಿ",
+    mapsLocation: "Google Maps ಸ್ಥಳ",
+    openMaps: "📍 Maps ತೆರೆಯಿರಿ",
+    mapsPlaceholder: "Google Maps ಲಿಂಕ್ ಇಲ್ಲಿ ಅಂಟಿಸಿ...",
+    submit: "ವಿವರಗಳನ್ನು ಸಲ್ಲಿಸಿ",
+    submitting: "ಸಲ್ಲಿಸಲಾಗುತ್ತಿದೆ...",
+    thankYou: "ಧನ್ಯವಾದಗಳು! 🙏",
+    successMessage: "ನಿಮ್ಮ ವಿವರಗಳನ್ನು ಯಶಸ್ವಿಯಾಗಿ ಸ್ವೀಕರಿಸಲಾಗಿದೆ. ನಮ್ಮ ತಂಡ ಶೀಘ್ರದಲ್ಲೇ ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸುತ್ತದೆ.",
+    required: "*",
+    errorDefault: "ದೋಷ ಸಂಭವಿಸಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  },
+  te: {
+    label: "తెలుగు",
+    title: "సంప్రదింపు వివరాలు",
+    subtitle: "ATM Franchise గురించి మా బృందం మీకు సహాయం చేయడానికి కింద మీ వివరాలను నమోదు చేయండి.",
+    fullName: "పూర్తి పేరు",
+    namePlaceholder: "ఉదా. రమేష్ కుమార్",
+    city: "నగరం / ప్రదేశం",
+    cityPlaceholder: "ఉదా. హైదరాబాద్",
+    propertyType: "ఆస్తి రకం",
+    ownProperty: "సొంత ఆస్తి",
+    rentalProperty: "అద్దె ఆస్తి",
+    mapsLocation: "Google Maps లొకేషన్",
+    openMaps: "📍 Maps తెరవండి",
+    mapsPlaceholder: "Google Maps లింక్ ఇక్కడ పేస్ట్ చేయండి...",
+    submit: "వివరాలను సమర్పించండి",
+    submitting: "సమర్పిస్తోంది...",
+    thankYou: "ధన్యవాదాలు! 🙏",
+    successMessage: "మీ వివరాలు విజయవంతంగా అందాయి. మా బృందం త్వరలోనే మిమ్మల్ని సంప్రదిస్తుంది.",
+    required: "*",
+    errorDefault: "లోపం జరిగింది. దయచేసి మళ్లీ ప్రయత్నించండి.",
   },
 } as const;
 
 type Lang = keyof typeof translations;
+const LANG_KEYS: Lang[] = ["ta", "en", "hi", "kn", "te"];
 
 export default function LeadFormPage({ params }: { params: Promise<{ token: string }> }) {
   const resolvedParams = use(params);
@@ -58,12 +125,17 @@ export default function LeadFormPage({ params }: { params: Promise<{ token: stri
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [startedTracked, setStartedTracked] = useState(false);
-  const [lang, setLang] = useState<Lang>("ta");
+  const [lang, setLang] = useState<Lang>("en");
 
   const t = translations[lang];
 
   useEffect(() => {
     markFormOpenedAction(resolvedParams.token).catch(() => {});
+    getFormLanguageAction(resolvedParams.token)
+      .then((preferred) => {
+        if (preferred) setLang(preferred);
+      })
+      .catch(() => {});
   }, [resolvedParams.token]);
 
   function trackStarted() {
@@ -112,21 +184,27 @@ export default function LeadFormPage({ params }: { params: Promise<{ token: stri
 
   return (
     <div className="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm sm:p-8">
-      {/* Language Toggle */}
-      <div className="mb-6 flex justify-end">
-        <button
-          className="flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-slate-300 transition-all hover:border-cyan-400/40 hover:bg-cyan-400/10 hover:text-cyan-300"
-          onClick={() => setLang(lang === "ta" ? "en" : "ta")}
-          type="button"
-        >
-          <span className="text-base leading-none">{t.langFlag}</span>
-          {t.langSwitch}
-        </button>
+      {/* Language Switcher */}
+      <div className="mb-6 flex flex-wrap justify-end gap-1.5">
+        {LANG_KEYS.map((code) => (
+          <button
+            key={code}
+            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-all ${
+              lang === code
+                ? "border-cyan-400 bg-cyan-400/20 text-cyan-200"
+                : "border-white/10 bg-white/5 text-slate-400 hover:border-white/25 hover:text-white"
+            }`}
+            onClick={() => setLang(code)}
+            type="button"
+          >
+            {translations[code].label}
+          </button>
+        ))}
       </div>
 
       <div className="mb-8">
-        <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-500/20 font-bold text-cyan-400">
-          MAKT
+        <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-500/20 text-xs font-bold text-cyan-400">
+          ATM
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-white">{t.title}</h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-400">

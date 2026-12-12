@@ -421,6 +421,36 @@ export async function markFormStartedAction(token: string) {
   return { ok: true };
 }
 
+export async function getFormLanguageAction(rawToken: string): Promise<"ta" | "en" | "hi" | "kn" | "te"> {
+  try {
+    const token = String(rawToken || "").trim();
+    if (!isValidFormToken(token)) return "en";
+
+    const context = await resolveFormContext(token);
+    if (!context) return "en";
+
+    const lead = context.callLeadId
+      ? await db.callLead.findUnique({
+          where: { id: context.callLeadId },
+          select: { language: true },
+        })
+      : await db.callLead.findUnique({
+          where: { phone: normalizePhone(context.phone) },
+          select: { language: true },
+        });
+
+    const lang = (lead?.language || "").toLowerCase().trim();
+    if (lang.startsWith("tam")) return "ta";
+    if (lang.startsWith("hin")) return "hi";
+    if (lang.startsWith("kan")) return "kn";
+    if (lang.startsWith("tel")) return "te";
+    if (lang.startsWith("eng")) return "en";
+    return "en";
+  } catch {
+    return "en";
+  }
+}
+
 export async function submitFormAction(token: string, formData: FormData) {
   if (!isValidFormToken(token)) {
     return { ok: false, error: "This form link is invalid or expired." };
