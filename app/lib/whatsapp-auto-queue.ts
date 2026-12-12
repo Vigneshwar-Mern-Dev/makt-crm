@@ -47,6 +47,14 @@ export async function autoQueueWhatsAppForCaller(
   organizationId?: string,
 ): Promise<void> {
   try {
+    const digitsOnly = String(callerPhone || "").replace(/\D/g, "");
+    if (digitsOnly.length < 10 || digitsOnly.length > 13) {
+      console.log(
+        `[whatsapp-auto-queue] Skipping invalid/non-phone number ${callerPhone} (${digitsOnly.length} digits).`,
+      );
+      return;
+    }
+
     const picked = companyPhoneId
       ? await pickWhatsAppAccountForCall(companyPhoneId, callerPhone)
       : await pickWhatsAppAccount(callerPhone);

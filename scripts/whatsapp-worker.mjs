@@ -34,6 +34,10 @@ function shouldAttachBrochure(messageText) {
   return (
     text.includes("brochure") ||
     text.includes("details") ||
+    text.includes("atm-franchise") ||
+    text.includes("/f/") ||
+    text.includes("eps") ||
+    text.includes("ownatm") ||
     text.includes("விவரங்கள்") ||
     text.includes("திட்டம்")
   );
@@ -449,6 +453,12 @@ async function sendNextLead() {
     await withTimeout(client.sendMessage(chatId, outbox.lead.message), 60000, "sendMessage timed out");
     if (outbox.lead.attachBrochure || shouldAttachBrochure(outbox.lead.message)) {
       const publicMediaBase = (process.env.CRM_PUBLIC_URL || "https://crm.planle.com").replace(/\/$/, "");
+      const sendTarget = async (content, opts, timeoutMs, label) => {
+        if (chat && typeof chat.sendMessage === "function") {
+          return withTimeout(chat.sendMessage(content, opts), timeoutMs, `${label} timed out`);
+        }
+        return withTimeout(client.sendMessage(chatId, content, opts), timeoutMs, `${label} timed out`);
+      };
       let brochureSent = false;
       let videoSent = false;
 
@@ -456,14 +466,15 @@ async function sendNextLead() {
         try {
           const media = MessageMedia.fromFilePath(BROCHURE_PATH);
           media.filename = "EPS-ATM-Franchise-Brochure.pdf";
-          await withTimeout(
-            client.sendMessage(chatId, media, {
+          await sendTarget(
+            media,
+            {
               sendSeen: false,
               sendMediaAsDocument: true,
               caption: "EPS ATM Franchise Brochure (PDF)",
-            }),
+            },
             60000,
-            "sendBrochure timed out",
+            "sendBrochure",
           );
           brochureSent = true;
           console.log(`[worker] Attached brochure (${path.basename(BROCHURE_PATH)}) for ${outbox.lead.phone}.`);
@@ -475,13 +486,14 @@ async function sendNextLead() {
         try {
           const video = MessageMedia.fromFilePath(VIDEO_PATH);
           video.filename = "EPS-ATM-Franchise-Intro.mp4";
-          await withTimeout(
-            client.sendMessage(chatId, video, {
+          await sendTarget(
+            video,
+            {
               sendSeen: false,
               caption: "EPS ATM Franchise Intro Video",
-            }),
+            },
             90000,
-            "sendVideo timed out",
+            "sendVideo",
           );
           videoSent = true;
           console.log(`[worker] Attached video (${path.basename(VIDEO_PATH)}) for ${outbox.lead.phone}.`);
@@ -499,11 +511,7 @@ async function sendNextLead() {
           fallbackLines.push(`🎥 *Intro Video:* ${publicMediaBase}/media/intro.mp4`);
         }
         if (fallbackLines.length > 0) {
-          await withTimeout(
-            client.sendMessage(chatId, fallbackLines.join("\n"), { sendSeen: false }),
-            30000,
-            "sendMediaLinks timed out",
-          ).catch(() => {});
+          await sendTarget(fallbackLines.join("\n"), { sendSeen: false }, 30000, "sendMediaLinks").catch(() => {});
           console.log(`[worker] Sent direct brochure/video links fallback for ${outbox.lead.phone}.`);
         }
       }
