@@ -188,54 +188,25 @@ function revalidateCallViews() {
 
 export async function adminDeleteCallLeadsAction(leadIds: string[]) {
   try {
-    const admin = await requireRole("ADMIN");
+    await requireRole("ADMIN");
 
     if (!leadIds.length) {
       return { error: "No call leads selected." };
     }
 
-    const now = new Date();
     await db.$transaction([
-      db.callLead.updateMany({
+      db.callActivity.deleteMany({
+        where: { leadId: { in: leadIds } },
+      }),
+      db.callFollowUp.deleteMany({
+        where: { leadId: { in: leadIds } },
+      }),
+      db.callSession.deleteMany({
+        where: { leadId: { in: leadIds } },
+      }),
+      db.callLead.deleteMany({
         where: { id: { in: leadIds } },
-        data: {
-          isArchived: true,
-          archivedAt: now,
-          archivedBy: admin.id,
-          deletedAt: now,
-          deletedBy: admin.id,
-        },
       }),
-      db.callSession.updateMany({
-        where: { leadId: { in: leadIds } },
-        data: {
-          isArchived: true,
-          archivedAt: now,
-          archivedBy: admin.id,
-          deletedAt: now,
-          deletedBy: admin.id,
-        },
-      }),
-      db.callFollowUp.updateMany({
-        where: { leadId: { in: leadIds } },
-        data: {
-          isArchived: true,
-          archivedAt: now,
-          archivedBy: admin.id,
-          deletedAt: now,
-          deletedBy: admin.id,
-        },
-      }),
-      ...leadIds.map((leadId) =>
-        db.callActivity.create({
-          data: {
-            leadId,
-            userId: admin.id,
-            actionType: "ARCHIVED",
-            description: "Call lead archived by admin",
-          },
-        }),
-      ),
     ]);
 
     revalidateCallViews();
