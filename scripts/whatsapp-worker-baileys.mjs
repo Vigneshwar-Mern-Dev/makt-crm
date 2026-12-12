@@ -27,12 +27,72 @@ const POLL_OPTION_TO_LANGUAGE = {
 const MAX_STORED_POLLS = 500;
 const sentPolls = new Map();
 
+function pollJsonReplacer(_key, value) {
+  if (value instanceof Uint8Array) {
+    return { __type: "Uint8Array", data: Buffer.from(value).toString("base64") };
+  }
+  if (value && value.type === "Buffer" && Array.isArray(value.data)) {
+    return { __type: "Uint8Array", data: Buffer.from(value.data).toString("base64") };
+  }
+  return value;
+}
+
+function pollJsonReviver(_key, value) {
+  if (value && typeof value === "object" && value.__type === "Uint8Array" && typeof value.data === "string") {
+    return Buffer.from(value.data, "base64");
+  }
+  return value;
+}
+
+function getPollsFilePath() {
+  return path.join(AUTH_DIR, "sent-polls.json");
+}
+
+function loadSentPolls() {
+  try {
+    const filePath = getPollsFilePath();
+    if (!fs.existsSync(filePath)) return;
+    const raw = fs.readFileSync(filePath, "utf8");
+    const entries = JSON.parse(raw, pollJsonReviver);
+    if (Array.isArray(entries)) {
+      for (const [pollId, entry] of entries) {
+        if (pollId && entry?.message && entry?.phone) {
+          sentPolls.set(pollId, entry);
+        }
+      }
+      console.log(`[poll] Loaded ${sentPolls.size} saved poll(s) from disk.`);
+    }
+  } catch (err) {
+    console.warn("[poll] Failed to load saved polls:", err.message);
+  }
+}
+
+function saveSentPolls() {
+  try {
+    fs.mkdirSync(AUTH_DIR, { recursive: true });
+    fs.writeFileSync(
+      getPollsFilePath(),
+      JSON.stringify(Array.from(sentPolls.entries()), pollJsonReplacer),
+      "utf8",
+    );
+  } catch (err) {
+    console.warn("[poll] Failed to save polls:", err.message);
+  }
+}
+
 function rememberPoll(pollId, entry) {
   if (!pollId || !entry?.message) return;
   sentPolls.set(pollId, entry);
   if (sentPolls.size > MAX_STORED_POLLS) {
     const oldestKey = sentPolls.keys().next().value;
     if (oldestKey) sentPolls.delete(oldestKey);
+  }
+  saveSentPolls();
+}
+
+function forgetPoll(pollId) {
+  if (sentPolls.delete(pollId)) {
+    saveSentPolls();
   }
 }
 
@@ -226,11 +286,17 @@ async function processOutboxOnce() {
       }
     }
 
-    // 1. Send text message (for language picker, send greeting + native tappable Poll)
+    // 1. Send text message (for language picker, send greeting + native tappable Poll + 1-5 fallback hint)
     if (isLanguagePickerMessage(outbox.lead.message)) {
       const greetingOnly = outbox.lead.message.split(/which language do you prefer/i)[0].trim();
-      if (greetingOnly) {
-        await sock.sendMessage(jid, { text: greetingOnly });
+      const promptText = [
+        greetingOnly,
+        "Please tap your language below 👇 (or reply 1-Tamil, 2-English, 3-Hindi, 4-Kannada, 5-Telugu)",
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+      if (promptText) {
+        await sock.sendMessage(jid, { text: promptText });
       }
       const pollMsg = await sock.sendMessage(jid, {
         poll: {
@@ -245,7 +311,7 @@ async function processOutboxOnce() {
           phone: outbox.lead.phone,
         });
       }
-      console.log(`[baileys] Sent greeting + native language Poll to ${outbox.lead.phone}.`);
+      console.log(`[baileys] Sent greeting + native language Poll to ${outbox.lead.phone} (id=${pollMsg?.key?.id || "none"}).`);
     } else {
       await sock.sendMessage(jid, { text: outbox.lead.message });
       console.log(`[baileys] Sent text message to ${outbox.lead.phone}.`);
@@ -297,6 +363,7 @@ async function startOutboxLoop() {
 
 async function startSocket() {
   fs.mkdirSync(AUTH_DIR, { recursive: true });
+  loadSentPolls();
   const { state, saveCreds } = await loadMultiFileAuthState(AUTH_DIR);
   const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: undefined }));
 
@@ -307,6 +374,10 @@ async function startSocket() {
     printQRInTerminal: false,
     browser: ["MAKT CRM", "Chrome", "1.0.0"],
     markOnlineOnConnect: false,
+    getMessage: async (key) => {
+      if (!key?.id) return undefined;
+      return sentPolls.get(key.id)?.message || undefined;
+    },
   });
 
   sock.ev.on("creds.update", saveCreds);
@@ -366,9 +437,19 @@ async function startSocket() {
     if (type !== "notify") return;
     for (const msg of messages) {
       if (!msg.message || msg.key.fromMe) continue;
-      const remoteJid = msg.key.remoteJid || "";
-      if (!remoteJid.endsWith("@s.whatsapp.net")) continue;
-      const phone = `+${remoteJid.replace("@s.whatsapp.net", "").replace(/\D/g, "")}`;
+      const rawJid = msg.key.remoteJid || "";
+      const altJid = msg.key.remoteJidAlt || "";
+      const phoneJid = rawJid.endsWith("@s.whatsapp.net")
+        ? rawJid
+        : altJid.endsWith("@s.whatsapp.net")
+          ? altJid
+          : "";
+      if (msg.message.pollUpdateMessage) {
+        const pollId = msg.message.pollUpdateMessage.pollCreationMessageKey?.id || "unknown";
+        console.log(`[poll] Received pollUpdateMessage for poll id=${pollId} (known=${sentPolls.has(pollId)})`);
+      }
+      if (!phoneJid) continue;
+      const phone = `+${phoneJid.replace("@s.whatsapp.net", "").replace(/\D/g, "")}`;
       const text =
         msg.message.conversation ||
         msg.message.extendedTextMessage?.text ||
@@ -386,22 +467,28 @@ async function startSocket() {
     for (const update of updates) {
       if (!update.key?.id) continue;
 
-      if (update.update?.pollUpdates?.length && sentPolls.has(update.key.id)) {
-        try {
-          const stored = sentPolls.get(update.key.id);
-          const votes = getAggregateVotesInPollMessage({
-            message: stored.message,
-            pollUpdates: update.update.pollUpdates,
-          });
-          const picked = votes.find((v) => v.voters && v.voters.length > 0);
-          const language = picked ? POLL_OPTION_TO_LANGUAGE[picked.name] : null;
-          if (language) {
-            sentPolls.delete(update.key.id);
-            console.log(`[poll] ${stored.phone} tapped "${language}"`);
-            await postInboxReply(stored.phone, language);
+      if (update.update?.pollUpdates?.length) {
+        if (!sentPolls.has(update.key.id)) {
+          console.log(`[poll] Poll update received for unknown poll id=${update.key.id}`);
+        } else {
+          try {
+            const stored = sentPolls.get(update.key.id);
+            const votes = getAggregateVotesInPollMessage({
+              message: stored.message,
+              pollUpdates: update.update.pollUpdates,
+            });
+            const picked = votes.find((v) => v.voters && v.voters.length > 0);
+            const language = picked ? POLL_OPTION_TO_LANGUAGE[picked.name] : null;
+            if (language) {
+              forgetPoll(update.key.id);
+              console.log(`[poll] ${stored.phone} tapped "${language}"`);
+              await postInboxReply(stored.phone, language);
+            } else {
+              console.log(`[poll] Poll update for ${stored.phone} had no matched option:`, JSON.stringify(votes));
+            }
+          } catch (pollErr) {
+            console.warn("[poll] Failed to process poll vote:", pollErr.message);
           }
-        } catch (pollErr) {
-          console.warn("[poll] Failed to process poll vote:", pollErr.message);
         }
       }
 
