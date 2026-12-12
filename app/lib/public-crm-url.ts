@@ -30,6 +30,14 @@ export function getPublicCrmUrl() {
   return url.toString().replace(/\/$/, "");
 }
 
+export function getPublicFormBaseUrl() {
+  const configured = process.env.FORM_PUBLIC_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/$/, "");
+  }
+  return "https://apply.atmfranchise.in";
+}
+
 export function getPublicCrmFormUrl(formToken: string) {
-  return `${getPublicCrmUrl()}/atm-franchise/${encodeURIComponent(formToken)}`;
+  return `${getPublicFormBaseUrl()}/atm-franchise/${encodeURIComponent(formToken)}`;
 }
