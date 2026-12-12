@@ -14,8 +14,6 @@ const BRIDGE_TOKEN = process.env.WHATSAPP_BRIDGE_TOKEN;
 const ACCOUNT_ID = process.env.WHATSAPP_ACCOUNT_ID || undefined;
 const POLL_MS = Number.parseInt(process.env.WHATSAPP_POLL_MS || "10000", 10);
 const SEND_TYPING = process.env.WHATSAPP_SEND_TYPING !== "false";
-const BROCHURE_PATH =
-  process.env.WHATSAPP_BROCHURE_PATH || path.join(process.cwd(), "public", "media", "brochure.pdf");
 const VIDEO_PATH =
   process.env.WHATSAPP_VIDEO_PATH || path.join(process.cwd(), "public", "media", "intro.mp4");
 
@@ -47,20 +45,13 @@ function toDigits(phone) {
 }
 
 function shouldAttachMedia(messageText) {
-  const hasAnyMedia =
-    (BROCHURE_PATH && fs.existsSync(BROCHURE_PATH)) ||
-    (VIDEO_PATH && fs.existsSync(VIDEO_PATH));
-  if (!hasAnyMedia) return false;
+  if (!VIDEO_PATH || !fs.existsSync(VIDEO_PATH)) return false;
   const text = String(messageText || "").toLowerCase();
   return (
-    text.includes("brochure") ||
-    text.includes("details") ||
-    text.includes("atm-franchise") ||
+    text.includes("intro video") ||
+    text.includes("/atm-franchise/") ||
     text.includes("/f/") ||
-    text.includes("eps") ||
-    text.includes("ownatm") ||
-    text.includes("விவரங்கள்") ||
-    text.includes("திட்டம்")
+    text.includes("ownatm")
   );
 }
 
@@ -208,30 +199,15 @@ async function processOutboxOnce() {
     await sock.sendMessage(jid, { text: outbox.lead.message });
     console.log(`[baileys] Sent text message to ${outbox.lead.phone}.`);
 
-    // 2. Send RAW PDF Brochure & RAW playable MP4 Video natively (NO links!)
-    if (outbox.lead.attachBrochure || shouldAttachMedia(outbox.lead.message)) {
-      if (BROCHURE_PATH && fs.existsSync(BROCHURE_PATH)) {
-        try {
-          const pdfBuffer = fs.readFileSync(BROCHURE_PATH);
-          await sock.sendMessage(jid, {
-            document: pdfBuffer,
-            mimetype: "application/pdf",
-            fileName: "EPS-ATM-Franchise-Brochure.pdf",
-            caption: "EPS ATM Franchise Brochure (PDF)",
-          });
-          console.log(`[baileys] Sent RAW PDF brochure to ${outbox.lead.phone}.`);
-        } catch (pdfErr) {
-          console.warn(`[baileys] RAW PDF send failed for ${outbox.lead.phone}:`, pdfErr.message);
-        }
-      }
-
+    // 2. Send RAW playable MP4 Video natively (NO PDF, NO links!)
+    if (shouldAttachMedia(outbox.lead.message)) {
       if (VIDEO_PATH && fs.existsSync(VIDEO_PATH)) {
         try {
           const videoBuffer = fs.readFileSync(VIDEO_PATH);
           await sock.sendMessage(jid, {
             video: videoBuffer,
             mimetype: "video/mp4",
-            caption: "EPS ATM Franchise Intro Video",
+            caption: "ATM Franchise Intro Video",
           });
           console.log(`[baileys] Sent RAW MP4 intro video to ${outbox.lead.phone}.`);
         } catch (vidErr) {

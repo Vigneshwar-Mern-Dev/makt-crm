@@ -4,7 +4,104 @@ import { db } from "./db";
 import { queueWhatsAppMessage } from "./whatsapp-lifecycle";
 import { WhatsAppLeadStatus } from "./prisma-enums";
 
-export type BotKeywordCategory = "DNC" | "INVESTMENT" | "LOCATION" | "URGENT_CALL" | "NONE";
+export type BotKeywordCategory =
+  | "LANG_TAMIL"
+  | "LANG_ENGLISH"
+  | "LANG_HINDI"
+  | "LANG_KANNADA"
+  | "LANG_TELUGU"
+  | "DNC"
+  | "INVESTMENT"
+  | "LOCATION"
+  | "URGENT_CALL"
+  | "NONE";
+
+export type SupportedLanguage = "Tamil" | "English" | "Hindi" | "Kannada" | "Telugu";
+
+const LANGUAGE_PATTERNS: Array<{ category: BotKeywordCategory; label: SupportedLanguage; patterns: string[] }> = [
+  { category: "LANG_TAMIL", label: "Tamil", patterns: ["1", "1️⃣", "tamil", "தமிழ்", "tam"] },
+  { category: "LANG_ENGLISH", label: "English", patterns: ["2", "2️⃣", "english", "eng", "en"] },
+  { category: "LANG_HINDI", label: "Hindi", patterns: ["3", "3️⃣", "hindi", "हिंदी", "हिन्दी", "hin"] },
+  { category: "LANG_KANNADA", label: "Kannada", patterns: ["4", "4️⃣", "kannada", "ಕನ್ನಡ", "kan"] },
+  { category: "LANG_TELUGU", label: "Telugu", patterns: ["5", "5️⃣", "telugu", "తెలుగు", "tel"] },
+];
+
+export const LANGUAGE_TEMPLATES: Record<SupportedLanguage, string> = {
+  Tamil: `வணக்கம் {{name}}! 🙏 *ATM Franchise*-க்கு வரவேற்கிறோம்.
+
+முழு விவரங்களுடன் கூடிய *Intro Video* கீழே இணைக்கப்பட்டுள்ளது:
+• *Plan A (Full Shop):* ₹1,65,000
+• *Plan B (Shop in Shop):* ₹1,15,000
+• *Website:* https://ownatm.in
+
+உங்கள் இடத்தின் தகுதியை சரிபார்க்க கீழே உள்ள லிங்கில் உங்கள் விவரங்களை பதிவு செய்யுங்கள்:
+{{formLink}}
+
+📞 உதவிக்கு *TALK* அல்லது முகவரிக்கு *OFFICE* என reply செய்யவும்.
+_STOP என reply செய்தால் messages நிறுத்தப்படும்._`,
+
+  English: `Hello {{name}}! 🙏 Welcome to *ATM Franchise*.
+
+We have attached our *Intro Video* with full details below:
+• *Plan A (Full Shop):* ₹1,65,000
+• *Plan B (Shop in Shop):* ₹1,15,000
+• *Website:* https://ownatm.in
+
+Please share your city & space details here (takes 30 seconds):
+{{formLink}}
+
+📞 Reply *TALK* for a callback or *OFFICE* for our location.
+_Reply STOP anytime to opt out._`,
+
+  Hindi: `नमस्ते {{name}}! 🙏 *ATM Franchise* में आपका स्वागत है।
+
+पूरी जानकारी के साथ हमारा *Intro Video* नीचे दिया गया है:
+• *Plan A (Full Shop):* ₹1,65,000
+• *Plan B (Shop in Shop):* ₹1,15,000
+• *Website:* https://ownatm.in
+
+अपने शहर और जगह की पात्रता जांचने के लिए नीचे दिए गए लिंक पर जानकारी भरें:
+{{formLink}}
+
+📞 कॉल के लिए *TALK* या पते के लिए *OFFICE* reply करें।
+_STOP reply करके कभी भी बंद कर सकते हैं।_`,
+
+  Kannada: `ನಮಸ್ಕಾರ {{name}}! 🙏 *ATM Franchise* ಗೆ ಸುಸ್ವಾಗತ.
+
+ಪೂರ್ಣ ವಿವರಗಳೊಂದಿಗೆ ನಮ್ಮ *Intro Video* ಕೆಳಗೆ ಲಗತ್ತಿಸಲಾಗಿದೆ:
+• *Plan A (Full Shop):* ₹1,65,000
+• *Plan B (Shop in Shop):* ₹1,15,000
+• *Website:* https://ownatm.in
+
+ನಿಮ್ಮ ಸ್ಥಳದ ಅರ್ಹತೆಯನ್ನು ಪರಿಶೀಲಿಸಲು ಕೆಳಗಿನ ಲಿಂಕ್‌ನಲ್ಲಿ ವಿವರಗಳನ್ನು ಸಲ್ಲಿಸಿ:
+{{formLink}}
+
+📞 ಕರೆಗಾಗಿ *TALK* ಅಥವಾ ವಿಳಾಸಕ್ಕಾಗಿ *OFFICE* ಎಂದು reply ಮಾಡಿ.
+_ನಿಲ್ಲಿಸಲು STOP ಎಂದು reply ಮಾಡಿ._`,
+
+  Telugu: `నమస్కారం {{name}}! 🙏 *ATM Franchise* కు స్వాగతం.
+
+పూర్తి వివరాలతో మా *Intro Video* కింద జతచేయబడింది:
+• *Plan A (Full Shop):* ₹1,65,000
+• *Plan B (Shop in Shop):* ₹1,15,000
+• *Website:* https://ownatm.in
+
+మీ ప్రదేశ అర్హతను తనిఖీ చేయడానికి కింది లింక్‌లో మీ వివరాలను నమోదు చేయండి:
+{{formLink}}
+
+📞 కాల్ కోసం *TALK* లేదా చిరునామా కోసం *OFFICE* అని reply చేయండి.
+_ఆపడానికి STOP అని reply చేయండి._`,
+};
+
+export function matchLanguageSelection(text: string): { category: BotKeywordCategory; language: SupportedLanguage } | null {
+  const normalized = text.toLowerCase().trim();
+  for (const entry of LANGUAGE_PATTERNS) {
+    if (entry.patterns.includes(normalized)) {
+      return { category: entry.category, language: entry.label };
+    }
+  }
+  return null;
+}
 
 export type BotEvaluationResult = {
   category: BotKeywordCategory;
@@ -69,6 +166,11 @@ const KEYWORD_PATTERNS = {
 
 export function matchCategory(text: string): BotKeywordCategory {
   const normalized = text.toLowerCase().trim();
+
+  const langMatch = matchLanguageSelection(normalized);
+  if (langMatch) {
+    return langMatch.category;
+  }
 
   for (const kw of KEYWORD_PATTERNS.DNC) {
     if (
@@ -137,6 +239,41 @@ export async function processInboundBotReply(input: {
 
   if (category === "NONE") {
     return { category: "NONE", handled: false, reason: "no_keyword_matched" };
+  }
+
+  // 0. Language Selection Handling (1-5: Tamil, English, Hindi, Kannada, Telugu)
+  const langMatch = matchLanguageSelection(message);
+  if (langMatch) {
+    const template = LANGUAGE_TEMPLATES[langMatch.language];
+    await db.$transaction([
+      db.callLead.update({
+        where: { id: callLeadId },
+        data: { language: langMatch.language },
+      }),
+      db.callActivity.create({
+        data: {
+          leadId: callLeadId,
+          actionType: "NOTE_ADDED",
+          description: `[Bot Language Selected] Customer chose ${langMatch.language}`,
+        },
+      }),
+    ]);
+
+    if (accountId) {
+      await queueWhatsAppMessage({
+        accountId,
+        phone,
+        displayName,
+        message: template,
+        callLeadId,
+        source: `bot_lang_${langMatch.language.toLowerCase()}`,
+      }).catch((err) => {
+        console.error("[whatsapp-bot] Failed to queue language reply:", err);
+      });
+      return { category: langMatch.category, handled: true, replyText: template };
+    }
+
+    return { category: langMatch.category, handled: false, reason: "missing_account_id" };
   }
 
   // 1. DNC Opt-Out Handling
@@ -223,7 +360,10 @@ export async function processInboundBotReply(input: {
 
   // Queue automated bot reply
   if (accountId) {
-    const template = BOT_TEMPLATES[category];
+    const template = BOT_TEMPLATES[category as keyof typeof BOT_TEMPLATES];
+    if (!template) {
+      return { category, handled: false, reason: "no_template" };
+    }
     await queueWhatsAppMessage({
       accountId,
       phone,
