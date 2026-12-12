@@ -12,7 +12,10 @@ import {
   updateCallLeadStatusAction,
   updateCallLeadWorkflowAction,
 } from "@/app/lib/call-lead-actions";
-import { sendCustomWhatsAppMessageAction } from "@/app/lib/whatsapp-actions";
+import {
+  manualQueueWhatsAppForCallLeadAction,
+  sendCustomWhatsAppMessageAction,
+} from "@/app/lib/whatsapp-actions";
 import { CallLeadStatus } from "@/app/lib/prisma-enums";
 import { CallCenterTabs, PageHeader, StatCard, StatusBadge, formatDuration } from "../call-ui";
 import { SlaCountdownBadge } from "@/app/(dashboard)/components/sla-countdown-badge";
@@ -976,6 +979,32 @@ export function CallLeadsPage({
                             </>
                           )}
                         </dl>
+                        <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+                          <button
+                            type="button"
+                            disabled={isSendingWa}
+                            onClick={async (event) => {
+                              event.stopPropagation();
+                              setIsSendingWa(true);
+                              setWaSendFeedback(null);
+                              try {
+                                await manualQueueWhatsAppForCallLeadAction(lead.id);
+                                setWaSendFeedback(`Brochure & form queued for ${lead.displayName}!`);
+                                router.refresh();
+                              } catch {
+                                setWaSendFeedback("Failed to queue brochure & form.");
+                              } finally {
+                                setIsSendingWa(false);
+                              }
+                            }}
+                            className="inline-flex h-8 items-center rounded-lg bg-emerald-400/15 border border-emerald-400/30 px-2.5 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-400/25 disabled:opacity-50"
+                          >
+                            {isSendingWa ? "Queueing…" : "Send Brochure & Form"}
+                          </button>
+                          {waSendFeedback ? (
+                            <span className="text-[11px] text-cyan-200">{waSendFeedback}</span>
+                          ) : null}
+                        </div>
                       </div>
 
                       {/* Column 2: Notes, Requirement & Address */}

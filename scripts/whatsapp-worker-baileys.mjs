@@ -6,7 +6,7 @@ import pino from "pino";
 import makeWASocket, {
   DisconnectReason,
   fetchLatestBaileysVersion,
-  useMultiFileAuthState,
+  useMultiFileAuthState as loadMultiFileAuthState,
 } from "@whiskeysockets/baileys";
 
 const CRM_BASE_URL = (process.env.CRM_BASE_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
@@ -269,7 +269,7 @@ async function startOutboxLoop() {
 
 async function startSocket() {
   fs.mkdirSync(AUTH_DIR, { recursive: true });
-  const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
+  const { state, saveCreds } = await loadMultiFileAuthState(AUTH_DIR);
   const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: undefined }));
 
   sock = makeWASocket({

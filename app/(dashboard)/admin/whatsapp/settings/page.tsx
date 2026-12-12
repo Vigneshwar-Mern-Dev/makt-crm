@@ -1,5 +1,8 @@
+import fs from "node:fs";
+import path from "node:path";
 import { getWhatsAppAccounts, ensureWhatsAppAccount, saveWhatsAppSettingsAction } from "@/app/lib/whatsapp-actions";
 import { MessageVariantsEditor } from "./MessageVariantsEditor";
+import { WhatsAppMediaManager } from "./WhatsAppMediaManager";
 import { requireOrgUser } from "@/app/lib/org-session";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +19,22 @@ export default async function AdminWhatsAppSettingsPage() {
   await ensureWhatsAppAccount(org.id);
   const accounts = await getWhatsAppAccounts(org.id);
 
+  const readMediaInfo = (filename: string) => {
+    const filePath = path.join(process.cwd(), "public", "media", filename);
+    if (!fs.existsSync(filePath)) {
+      return { exists: false, sizeBytes: 0, updatedAt: null, url: `/media/${filename}` };
+    }
+    const stat = fs.statSync(filePath);
+    return {
+      exists: true,
+      sizeBytes: stat.size,
+      updatedAt: stat.mtime.toISOString(),
+      url: `/media/${filename}`,
+    };
+  };
+  const brochureInfo = readMediaInfo("brochure.pdf");
+  const videoInfo = readMediaInfo("intro.mp4");
+
   return (
     <div className="space-y-6 pb-8">
       <section className="rounded-lg border border-white/10 bg-white/[0.03] p-5">
@@ -29,6 +48,11 @@ export default async function AdminWhatsAppSettingsPage() {
           Configure sending limits, anti-ban protections, warmup mode, quiet hours, and message variants for each account.
         </p>
       </section>
+
+      <WhatsAppMediaManager
+        initialBrochure={brochureInfo}
+        initialVideo={videoInfo}
+      />
 
       {accounts.map((account, index) => {
         const colors = ACCOUNT_COLORS[index % ACCOUNT_COLORS.length];
