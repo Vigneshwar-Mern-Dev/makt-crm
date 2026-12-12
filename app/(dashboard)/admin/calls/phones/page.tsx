@@ -1,5 +1,6 @@
 import { db } from "@/app/lib/db";
 import { EnrollPhoneModal } from "./enroll-phone-modal";
+import { RenamePhoneInline } from "./rename-phone-inline";
 import {
   CallCenterTabs,
   EmptyState,
@@ -93,7 +94,7 @@ export default async function AdminCompanyPhonesPage() {
             <article className="rounded-xl border border-white/10 bg-black/20 p-4" key={phone.id}>
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="font-black text-white">{phone.label}</p>
+                  <RenamePhoneInline currentLabel={phone.label} phoneId={phone.id} />
                   <p className="mt-1 text-sm font-bold text-cyan-200">{phone.phoneNumber}</p>
                 </div>
                 <StatusBadge tone={phone.health.tone}>{phone.health.label}</StatusBadge>

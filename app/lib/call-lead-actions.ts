@@ -217,6 +217,30 @@ export async function adminDeleteCallLeadsAction(leadIds: string[]) {
   }
 }
 
+export async function renameCompanyPhoneAction(phoneId: string, label: string) {
+  try {
+    await requireRole("ADMIN");
+    const cleanId = phoneId.trim();
+    const cleanLabel = label.trim().slice(0, 80);
+    if (!cleanId || !cleanLabel) {
+      return { error: "Phone name is required." };
+    }
+
+    await db.companyPhone.update({
+      where: { id: cleanId },
+      data: { label: cleanLabel },
+    });
+
+    revalidatePath("/admin/calls/phones");
+    revalidatePath("/admin/whatsapp");
+    revalidatePath("/super-admin");
+    return { success: true, label: cleanLabel };
+  } catch (error) {
+    console.error("Error renaming company phone:", error);
+    return { error: getErrorMessage(error, "Failed to rename phone.") };
+  }
+}
+
 export async function adminDeleteCallSessionAction(sessionId: string) {
   try {
     const admin = await requireRole("ADMIN");
