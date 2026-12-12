@@ -6,8 +6,39 @@ import pino from "pino";
 import makeWASocket, {
   DisconnectReason,
   fetchLatestBaileysVersion,
+  getAggregateVotesInPollMessage,
   useMultiFileAuthState as loadMultiFileAuthState,
 } from "@whiskeysockets/baileys";
+
+const POLL_OPTIONS = [
+  "Tamil (தமிழ்)",
+  "English",
+  "Hindi (हिंदी)",
+  "Kannada (ಕನ್ನಡ)",
+  "Telugu (తెలుగు)",
+];
+const POLL_OPTION_TO_LANGUAGE = {
+  "Tamil (தமிழ்)": "Tamil",
+  English: "English",
+  "Hindi (हिंदी)": "Hindi",
+  "Kannada (ಕನ್ನಡ)": "Kannada",
+  "Telugu (తెలుగు)": "Telugu",
+};
+const MAX_STORED_POLLS = 500;
+const sentPolls = new Map();
+
+function rememberPoll(pollId, entry) {
+  if (!pollId || !entry?.message) return;
+  sentPolls.set(pollId, entry);
+  if (sentPolls.size > MAX_STORED_POLLS) {
+    const oldestKey = sentPolls.keys().next().value;
+    if (oldestKey) sentPolls.delete(oldestKey);
+  }
+}
+
+function isLanguagePickerMessage(messageText) {
+  return String(messageText || "").toLowerCase().includes("which language do you prefer");
+}
 
 const CRM_BASE_URL = (process.env.CRM_BASE_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
 const BRIDGE_TOKEN = process.env.WHATSAPP_BRIDGE_TOKEN;
@@ -195,9 +226,30 @@ async function processOutboxOnce() {
       }
     }
 
-    // 1. Send text message
-    await sock.sendMessage(jid, { text: outbox.lead.message });
-    console.log(`[baileys] Sent text message to ${outbox.lead.phone}.`);
+    // 1. Send text message (for language picker, send greeting + native tappable Poll)
+    if (isLanguagePickerMessage(outbox.lead.message)) {
+      const greetingOnly = outbox.lead.message.split(/which language do you prefer/i)[0].trim();
+      if (greetingOnly) {
+        await sock.sendMessage(jid, { text: greetingOnly });
+      }
+      const pollMsg = await sock.sendMessage(jid, {
+        poll: {
+          name: "Which language do you prefer?",
+          values: POLL_OPTIONS,
+          selectableCount: 1,
+        },
+      });
+      if (pollMsg?.key?.id && pollMsg?.message) {
+        rememberPoll(pollMsg.key.id, {
+          message: pollMsg.message,
+          phone: outbox.lead.phone,
+        });
+      }
+      console.log(`[baileys] Sent greeting + native language Poll to ${outbox.lead.phone}.`);
+    } else {
+      await sock.sendMessage(jid, { text: outbox.lead.message });
+      console.log(`[baileys] Sent text message to ${outbox.lead.phone}.`);
+    }
 
     // 2. Send RAW playable MP4 Video natively (NO PDF, NO links!)
     if (shouldAttachMedia(outbox.lead.message)) {
@@ -329,10 +381,31 @@ async function startSocket() {
     }
   });
 
-  // Forward delivery / read (blue tick) receipts
+  // Forward delivery / read (blue tick) receipts and native Poll votes
   sock.ev.on("messages.update", async (updates) => {
     for (const update of updates) {
-      if (!update.key?.fromMe || !update.key?.id) continue;
+      if (!update.key?.id) continue;
+
+      if (update.update?.pollUpdates?.length && sentPolls.has(update.key.id)) {
+        try {
+          const stored = sentPolls.get(update.key.id);
+          const votes = getAggregateVotesInPollMessage({
+            message: stored.message,
+            pollUpdates: update.update.pollUpdates,
+          });
+          const picked = votes.find((v) => v.voters && v.voters.length > 0);
+          const language = picked ? POLL_OPTION_TO_LANGUAGE[picked.name] : null;
+          if (language) {
+            sentPolls.delete(update.key.id);
+            console.log(`[poll] ${stored.phone} tapped "${language}"`);
+            await postInboxReply(stored.phone, language);
+          }
+        } catch (pollErr) {
+          console.warn("[poll] Failed to process poll vote:", pollErr.message);
+        }
+      }
+
+      if (!update.key?.fromMe) continue;
       const status = update.update?.status;
       if (status === 3) {
         await postAck(update.key.id, 2); // delivered
