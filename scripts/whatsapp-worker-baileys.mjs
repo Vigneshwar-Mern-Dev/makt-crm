@@ -1,0 +1,385 @@
+import fs from "node:fs";
+import path from "node:path";
+import process from "node:process";
+import "dotenv/config";
+import pino from "pino";
+import makeWASocket, {
+  DisconnectReason,
+  fetchLatestBaileysVersion,
+  useMultiFileAuthState,
+} from "@whiskeysockets/baileys";
+
+const CRM_BASE_URL = (process.env.CRM_BASE_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
+const BRIDGE_TOKEN = process.env.WHATSAPP_BRIDGE_TOKEN;
+const ACCOUNT_ID = process.env.WHATSAPP_ACCOUNT_ID || undefined;
+const POLL_MS = Number.parseInt(process.env.WHATSAPP_POLL_MS || "10000", 10);
+const SEND_TYPING = process.env.WHATSAPP_SEND_TYPING !== "false";
+const BROCHURE_PATH =
+  process.env.WHATSAPP_BROCHURE_PATH || path.join(process.cwd(), "public", "media", "brochure.pdf");
+const VIDEO_PATH =
+  process.env.WHATSAPP_VIDEO_PATH || path.join(process.cwd(), "public", "media", "intro.mp4");
+
+if (!BRIDGE_TOKEN) {
+  console.error("WHATSAPP_BRIDGE_TOKEN is required.");
+  process.exit(1);
+}
+
+const AUTH_DIR = path.join(process.cwd(), ".baileys_auth", ACCOUNT_ID || "default");
+const logger = pino({ level: "silent" });
+
+let sock = null;
+let ready = false;
+let shuttingDown = false;
+let loopRunning = false;
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function randomDelay(minSeconds, maxSeconds) {
+  const min = Math.max(30, Number(minSeconds) || 120);
+  const max = Math.max(min, Number(maxSeconds) || 180);
+  return Math.floor((min + Math.random() * (max - min)) * 1000);
+}
+
+function toDigits(phone) {
+  return String(phone || "").replace(/\D/g, "");
+}
+
+function shouldAttachMedia(messageText) {
+  const hasAnyMedia =
+    (BROCHURE_PATH && fs.existsSync(BROCHURE_PATH)) ||
+    (VIDEO_PATH && fs.existsSync(VIDEO_PATH));
+  if (!hasAnyMedia) return false;
+  const text = String(messageText || "").toLowerCase();
+  return (
+    text.includes("brochure") ||
+    text.includes("details") ||
+    text.includes("atm-franchise") ||
+    text.includes("/f/") ||
+    text.includes("eps") ||
+    text.includes("ownatm") ||
+    text.includes("விவரங்கள்") ||
+    text.includes("திட்டம்")
+  );
+}
+
+async function postBridge(payload) {
+  const response = await fetch(`${CRM_BASE_URL}/api/whatsapp/bridge`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-whatsapp-bridge-token": BRIDGE_TOKEN,
+    },
+    body: JSON.stringify({ accountId: ACCOUNT_ID, ...payload }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Bridge update failed: ${response.status}`);
+  }
+}
+
+async function getOutboxLead() {
+  const url = new URL(`${CRM_BASE_URL}/api/whatsapp/outbox`);
+  if (ACCOUNT_ID) {
+    url.searchParams.set("accountId", ACCOUNT_ID);
+  }
+  const response = await fetch(url.toString(), {
+    headers: { "x-whatsapp-bridge-token": BRIDGE_TOKEN },
+  });
+  if (!response.ok) {
+    throw new Error(`Outbox fetch failed: ${response.status}`);
+  }
+  return response.json();
+}
+
+async function postOutboxResult(leadId, ok, error = null, errorType = null) {
+  const response = await fetch(`${CRM_BASE_URL}/api/whatsapp/outbox`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-whatsapp-bridge-token": BRIDGE_TOKEN,
+    },
+    body: JSON.stringify({ leadId, ok, error, errorType }),
+  });
+  if (!response.ok) {
+    throw new Error(`Outbox result failed: ${response.status}`);
+  }
+}
+
+async function postInboxReply(phone, message) {
+  try {
+    const response = await fetch(`${CRM_BASE_URL}/api/whatsapp/inbox`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-whatsapp-bridge-token": BRIDGE_TOKEN,
+      },
+      body: JSON.stringify({ phone, message, receivedAt: new Date().toISOString() }),
+    });
+    if (response.ok) {
+      console.log(`[inbox] Received reply from ${phone}: "${String(message).slice(0, 40)}"`);
+    }
+  } catch (err) {
+    console.warn("[inbox] Failed to forward reply:", err.message);
+  }
+}
+
+async function postAck(providerMessageId, ack) {
+  try {
+    await fetch(`${CRM_BASE_URL}/api/whatsapp/ack`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-whatsapp-bridge-token": BRIDGE_TOKEN,
+      },
+      body: JSON.stringify({
+        accountId: ACCOUNT_ID,
+        providerMessageId,
+        ack,
+        timestamp: new Date().toISOString(),
+      }),
+    });
+  } catch {
+    // Non-critical telemetry
+  }
+}
+
+async function processOutboxOnce() {
+  if (!ready || !sock) return { hasWork: false };
+
+  let currentLeadId = null;
+  try {
+    const outbox = await getOutboxLead();
+    if (!outbox?.lead) {
+      return { hasWork: false };
+    }
+
+    currentLeadId = outbox.lead.id;
+    const digits = toDigits(outbox.lead.phone);
+    if (digits.length < 10 || digits.length > 13) {
+      await postOutboxResult(
+        currentLeadId,
+        false,
+        `Invalid phone number: ${outbox.lead.phone}`,
+        "INVALID_NUMBER",
+      );
+      return { hasWork: true };
+    }
+
+    // Anti-ban randomized delay before sending
+    const delayMs = randomDelay(outbox.settings?.minDelaySeconds, outbox.settings?.maxDelaySeconds);
+    console.log(`[baileys] Waiting ${Math.round(delayMs / 1000)}s before sending to ${outbox.lead.phone}.`);
+    await sleep(delayMs);
+
+    if (!ready || !sock) {
+      await postOutboxResult(currentLeadId, false, "WhatsApp socket disconnected before send.", "DELIVERY_FAILURE");
+      return { hasWork: false };
+    }
+
+    // Verify number exists on WhatsApp
+    const results = await sock.onWhatsApp(digits);
+    const exists = Array.isArray(results) ? results.find((r) => r.exists) : null;
+    if (!exists) {
+      await postOutboxResult(
+        currentLeadId,
+        false,
+        `Phone number ${outbox.lead.phone} is not registered on WhatsApp.`,
+        "NOT_REGISTERED",
+      );
+      console.warn(`[baileys] ${outbox.lead.phone} is not registered on WhatsApp.`);
+      return { hasWork: true };
+    }
+
+    const jid = exists.jid;
+
+    // Optional typing indicator
+    if (SEND_TYPING) {
+      try {
+        await sock.sendPresenceUpdate("composing", jid);
+        await sleep(Math.min(4000, Math.max(1200, outbox.lead.message.length * 25)));
+        await sock.sendPresenceUpdate("paused", jid);
+      } catch {
+        // Ignore presence errors
+      }
+    }
+
+    // 1. Send text message
+    await sock.sendMessage(jid, { text: outbox.lead.message });
+    console.log(`[baileys] Sent text message to ${outbox.lead.phone}.`);
+
+    // 2. Send RAW PDF Brochure & RAW playable MP4 Video natively (NO links!)
+    if (outbox.lead.attachBrochure || shouldAttachMedia(outbox.lead.message)) {
+      if (BROCHURE_PATH && fs.existsSync(BROCHURE_PATH)) {
+        try {
+          const pdfBuffer = fs.readFileSync(BROCHURE_PATH);
+          await sock.sendMessage(jid, {
+            document: pdfBuffer,
+            mimetype: "application/pdf",
+            fileName: "EPS-ATM-Franchise-Brochure.pdf",
+            caption: "EPS ATM Franchise Brochure (PDF)",
+          });
+          console.log(`[baileys] Sent RAW PDF brochure to ${outbox.lead.phone}.`);
+        } catch (pdfErr) {
+          console.warn(`[baileys] RAW PDF send failed for ${outbox.lead.phone}:`, pdfErr.message);
+        }
+      }
+
+      if (VIDEO_PATH && fs.existsSync(VIDEO_PATH)) {
+        try {
+          const videoBuffer = fs.readFileSync(VIDEO_PATH);
+          await sock.sendMessage(jid, {
+            video: videoBuffer,
+            mimetype: "video/mp4",
+            caption: "EPS ATM Franchise Intro Video",
+          });
+          console.log(`[baileys] Sent RAW MP4 intro video to ${outbox.lead.phone}.`);
+        } catch (vidErr) {
+          console.warn(`[baileys] RAW MP4 send failed for ${outbox.lead.phone}:`, vidErr.message);
+        }
+      }
+    }
+
+    await postOutboxResult(currentLeadId, true);
+    return { hasWork: true };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown Baileys worker error";
+    console.error("[baileys] Error:", message);
+    if (currentLeadId) {
+      await postOutboxResult(currentLeadId, false, message, "DELIVERY_FAILURE").catch(() => {});
+    } else {
+      await postBridge({ status: "ERROR", lastError: message }).catch(() => {});
+    }
+    return { hasWork: false };
+  }
+}
+
+async function startOutboxLoop() {
+  if (loopRunning) return;
+  loopRunning = true;
+  while (!shuttingDown) {
+    if (!ready) {
+      await sleep(3000);
+      continue;
+    }
+    const result = await processOutboxOnce();
+    await sleep(result.hasWork ? 5000 : POLL_MS);
+  }
+}
+
+async function startSocket() {
+  fs.mkdirSync(AUTH_DIR, { recursive: true });
+  const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
+  const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: undefined }));
+
+  sock = makeWASocket({
+    ...(version ? { version } : {}),
+    auth: state,
+    logger,
+    printQRInTerminal: false,
+    browser: ["MAKT CRM", "Chrome", "1.0.0"],
+    markOnlineOnConnect: false,
+  });
+
+  sock.ev.on("creds.update", saveCreds);
+
+  sock.ev.on("connection.update", async (update) => {
+    const { connection, lastDisconnect, qr } = update;
+
+    if (qr) {
+      ready = false;
+      console.log("[baileys] QR received. Open /admin/whatsapp and scan it.");
+      await postBridge({ status: "QR_REQUIRED", qrCodeData: qr, lastError: null }).catch(() => {});
+    }
+
+    if (connection === "open") {
+      ready = true;
+      const phone = sock?.user?.id ? sock.user.id.split(":")[0].replace(/\D/g, "") : null;
+      console.log(`[baileys] WhatsApp CONNECTED natively (${phone || "unknown"}).`);
+      await postBridge({
+        status: "CONNECTED",
+        phoneNumber: phone,
+        qrCodeData: null,
+        lastError: null,
+      }).catch(() => {});
+    }
+
+    if (connection === "close") {
+      ready = false;
+      const statusCode = lastDisconnect?.error?.output?.statusCode;
+      const loggedOut = statusCode === DisconnectReason.loggedOut;
+      console.warn(`[baileys] Connection closed (code=${statusCode}, loggedOut=${loggedOut}).`);
+
+      if (loggedOut) {
+        fs.rmSync(AUTH_DIR, { recursive: true, force: true });
+        await postBridge({
+          status: "QR_REQUIRED",
+          qrCodeData: null,
+          lastError: "Session logged out. Scan a fresh QR code.",
+        }).catch(() => {});
+      } else {
+        await postBridge({
+          status: "DISCONNECTED",
+          lastError: `Disconnected (code ${statusCode || "unknown"}). Reconnecting...`,
+        }).catch(() => {});
+      }
+
+      if (!shuttingDown) {
+        await sleep(loggedOut ? 2000 : 5000);
+        startSocket().catch((err) => {
+          console.error("[baileys] Reconnect failed:", err.message);
+        });
+      }
+    }
+  });
+
+  // Forward incoming customer messages to CRM inbox
+  sock.ev.on("messages.upsert", async ({ messages, type }) => {
+    if (type !== "notify") return;
+    for (const msg of messages) {
+      if (!msg.message || msg.key.fromMe) continue;
+      const remoteJid = msg.key.remoteJid || "";
+      if (!remoteJid.endsWith("@s.whatsapp.net")) continue;
+      const phone = `+${remoteJid.replace("@s.whatsapp.net", "").replace(/\D/g, "")}`;
+      const text =
+        msg.message.conversation ||
+        msg.message.extendedTextMessage?.text ||
+        msg.message.imageMessage?.caption ||
+        msg.message.videoMessage?.caption ||
+        "";
+      if (text.trim()) {
+        await postInboxReply(phone, text.trim());
+      }
+    }
+  });
+
+  // Forward delivery / read (blue tick) receipts
+  sock.ev.on("messages.update", async (updates) => {
+    for (const update of updates) {
+      if (!update.key?.fromMe || !update.key?.id) continue;
+      const status = update.update?.status;
+      if (status === 3) {
+        await postAck(update.key.id, 2); // delivered
+      } else if (status === 4) {
+        await postAck(update.key.id, 3); // read (blue tick)
+      }
+    }
+  });
+}
+
+process.on("SIGINT", () => {
+  shuttingDown = true;
+  process.exit(0);
+});
+process.on("SIGTERM", () => {
+  shuttingDown = true;
+  process.exit(0);
+});
+
+console.log(`[baileys] Starting native Baileys WhatsApp worker for ${CRM_BASE_URL}...`);
+startSocket()
+  .then(() => startOutboxLoop())
+  .catch((err) => {
+    console.error("[baileys] Fatal startup error:", err);
+    process.exit(1);
+  });

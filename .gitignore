@@ -60,6 +60,7 @@ next-env.d.ts
 .whatsapp-auth-new/
 .whatsapp-auth-*/
 .wwebjs_cache/
+.baileys_auth/
 .whatsapp-worker-manager.lock
 
 # logs

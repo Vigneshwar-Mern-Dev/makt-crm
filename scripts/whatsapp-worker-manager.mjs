@@ -48,7 +48,11 @@ function startWorkerForAccount(account) {
 
   console.log(`[manager] Spawning worker for: ${account.label} (${account.id})`);
 
-  const child = spawn("node", ["scripts/whatsapp-worker.mjs"], {
+  const workerScript =
+    process.env.WHATSAPP_ENGINE === "wwebjs"
+      ? "scripts/whatsapp-worker.mjs"
+      : "scripts/whatsapp-worker-baileys.mjs";
+  const child = spawn("node", [workerScript], {
     env: {
       ...process.env,
       WHATSAPP_ACCOUNT_ID: account.id,
