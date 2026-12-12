@@ -49,24 +49,14 @@ export function SlaCountdownBadge({
     };
   }, [slaExpiresAt, firstResponseAt]);
 
-  // Already responded — SLA met
+  // Already responded / called — Green
   if (firstResponseAt) {
-    if (slaBreached) {
-      return (
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/15 px-2.5 py-1 text-[11px] font-semibold text-red-400 ring-1 ring-red-500/20">
-          <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none">
-            <path d="M12 9v4m0 4h.01M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-          Late Response
-        </span>
-      );
-    }
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-400 ring-1 ring-emerald-500/20">
         <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none">
           <path d="M5 12l5 5L20 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        SLA Met
+        Called
       </span>
     );
   }
@@ -76,7 +66,7 @@ export function SlaCountdownBadge({
     return null;
   }
 
-  // Breached
+  // Not yet called — Red
   if (remaining === 0 || slaBreached) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/15 px-2.5 py-1 text-[11px] font-bold text-red-400 ring-1 ring-red-500/20 animate-pulse">
@@ -84,7 +74,7 @@ export function SlaCountdownBadge({
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
           <span className="relative inline-flex h-2 w-2 rounded-full bg-red-400" />
         </span>
-        SLA Breached
+        Not Called
       </span>
     );
   }
