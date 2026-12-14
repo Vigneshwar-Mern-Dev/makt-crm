@@ -30,8 +30,6 @@ export const LANGUAGE_TEMPLATES: Record<SupportedLanguage, string> = {
   Tamil: `வணக்கம் {{name}}! 🙏 *ATM Franchise*-க்கு வரவேற்கிறோம்.
 
 முழு விவரங்களுடன் கூடிய *Intro Video* கீழே இணைக்கப்பட்டுள்ளது:
-• *Plan A (Full Shop):* ₹1,65,000
-• *Plan B (Shop in Shop):* ₹1,15,000
 • *Website:* https://ownatm.in
 
 உங்கள் இடத்தின் தகுதியை சரிபார்க்க கீழே உள்ள லிங்கில் உங்கள் விவரங்களை பதிவு செய்யுங்கள்:
@@ -43,8 +41,6 @@ _STOP என reply செய்தால் messages நிறுத்தப்
   English: `Hello {{name}}! 🙏 Welcome to *ATM Franchise*.
 
 We have attached our *Intro Video* with full details below:
-• *Plan A (Full Shop):* ₹1,65,000
-• *Plan B (Shop in Shop):* ₹1,15,000
 • *Website:* https://ownatm.in
 
 Please share your city & space details here (takes 30 seconds):
@@ -56,8 +52,6 @@ _Reply STOP anytime to opt out._`,
   Hindi: `नमस्ते {{name}}! 🙏 *ATM Franchise* में आपका स्वागत है।
 
 पूरी जानकारी के साथ हमारा *Intro Video* नीचे दिया गया है:
-• *Plan A (Full Shop):* ₹1,65,000
-• *Plan B (Shop in Shop):* ₹1,15,000
 • *Website:* https://ownatm.in
 
 अपने शहर और जगह की पात्रता जांचने के लिए नीचे दिए गए लिंक पर जानकारी भरें:
@@ -69,8 +63,6 @@ _STOP reply करके कभी भी बंद कर सकते है�
   Kannada: `ನಮಸ್ಕಾರ {{name}}! 🙏 *ATM Franchise* ಗೆ ಸುಸ್ವಾಗತ.
 
 ಪೂರ್ಣ ವಿವರಗಳೊಂದಿಗೆ ನಮ್ಮ *Intro Video* ಕೆಳಗೆ ಲಗತ್ತಿಸಲಾಗಿದೆ:
-• *Plan A (Full Shop):* ₹1,65,000
-• *Plan B (Shop in Shop):* ₹1,15,000
 • *Website:* https://ownatm.in
 
 ನಿಮ್ಮ ಸ್ಥಳದ ಅರ್ಹತೆಯನ್ನು ಪರಿಶೀಲಿಸಲು ಕೆಳಗಿನ ಲಿಂಕ್‌ನಲ್ಲಿ ವಿವರಗಳನ್ನು ಸಲ್ಲಿಸಿ:
@@ -82,8 +74,6 @@ _ನಿಲ್ಲಿಸಲು STOP ಎಂದು reply ಮಾಡಿ._`,
   Telugu: `నమస్కారం {{name}}! 🙏 *ATM Franchise* కు స్వాగతం.
 
 పూర్తి వివరాలతో మా *Intro Video* కింద జతచేయబడింది:
-• *Plan A (Full Shop):* ₹1,65,000
-• *Plan B (Shop in Shop):* ₹1,15,000
 • *Website:* https://ownatm.in
 
 మీ ప్రదేశ అర్హతను తనిఖీ చేయడానికి కింది లింక్‌లో మీ వివరాలను నమోదు చేయండి:
