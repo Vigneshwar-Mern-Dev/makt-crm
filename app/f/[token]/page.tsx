@@ -191,19 +191,32 @@ export default function LeadFormPage({ params }: { params: Promise<{ token: stri
     }
     setLocatingGps(true);
     setGpsStatus(null);
+    const onSuccess = (pos: GeolocationPosition) => {
+      const lat = pos.coords.latitude.toFixed(6);
+      const lng = pos.coords.longitude.toFixed(6);
+      setMapsLocation(`https://maps.google.com/?q=${lat},${lng}`);
+      setLocatingGps(false);
+      setGpsStatus({ ok: true, text: t.gpsSuccess });
+    };
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lat = pos.coords.latitude.toFixed(6);
-        const lng = pos.coords.longitude.toFixed(6);
-        setMapsLocation(`https://maps.google.com/?q=${lat},${lng}`);
-        setLocatingGps(false);
-        setGpsStatus({ ok: true, text: t.gpsSuccess });
-      },
-      () => {
+      onSuccess,
+      (err) => {
+        // Retry once with fast WiFi/cell-tower location if indoor GPS timed out or was unavailable
+        if (err.code !== err.PERMISSION_DENIED) {
+          navigator.geolocation.getCurrentPosition(
+            onSuccess,
+            () => {
+              setLocatingGps(false);
+              setGpsStatus({ ok: false, text: t.gpsError });
+            },
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+          );
+          return;
+        }
         setLocatingGps(false);
         setGpsStatus({ ok: false, text: t.gpsError });
       },
-      { enableHighAccuracy: true, timeout: 10000 },
+      { enableHighAccuracy: true, timeout: 6000 },
     );
   }
 
