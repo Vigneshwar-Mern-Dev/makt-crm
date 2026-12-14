@@ -355,6 +355,9 @@ export function WhatsAppLeadsClient({
 
   const filteredIncomingCallLeads = useMemo(() => {
     return incomingCallLeads.filter((call) => {
+      if (call.waStatus === "QUEUED" || call.waStatus === "SENDING") {
+        return true;
+      }
       const t = new Date(call.createdAt).getTime();
       if (dateMode === "today") {
         // Deterministic IST (UTC+5:30) day boundary matching server and client perfectly
@@ -775,6 +778,17 @@ return (
                     <td className="py-3 text-xs">
                       <div className="flex flex-col items-start gap-1.5">
                         <span className={`rounded-lg border px-2 py-1 text-xs font-bold ${leadMessageDelivery(lead).tone}`}>{leadMessageDelivery(lead).label}</span>
+                        {lead.eta && (
+                          <div className="flex items-center gap-1.5 text-[11px] text-cyan-200">
+                            {lead.eta.position ? <span className="font-bold">#{lead.eta.position}</span> : null}
+                            <LiveCountdown
+                              targetTime={lead.eta.earliestAt ?? lead.targetTime}
+                              etaState={lead.eta.state}
+                              accountLabel={lead.eta.accountLabel}
+                              queueStatus={lead.status}
+                            />
+                          </div>
+                        )}
                         {(lead.lastError || lead.latestQueueItem?.lastError) && ["FAILED", "NOT_SENT"].includes(leadMessageDelivery(lead).label === "Message failed" ? "FAILED" : leadMessageDelivery(lead).label === "Message not sent" ? "NOT_SENT" : "") && (
                           <span className="max-w-[200px] truncate text-[10px] text-rose-300/70" title={lead.lastError || lead.latestQueueItem?.lastError || ""}>
                             {lead.lastError || lead.latestQueueItem?.lastError}

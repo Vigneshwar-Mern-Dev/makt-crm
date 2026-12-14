@@ -221,12 +221,31 @@ export async function GET(request: Request) {
     : null;
 
   if (nextAllowedSendAt && nextAllowedSendAt > now) {
-    return NextResponse.json({
-      ok: true,
-      lead: null,
-      waitingForSendGap: true,
-      nextSendAt: nextAllowedSendAt.toISOString(),
+    // Allow urgent customer replies (bot language/FAQ, form confirmations, agent drawer messages)
+    // to bypass the anti-ban outbound send gap since the customer initiated the conversation.
+    const nextDueItem = await db.whatsAppQueueItem.findFirst({
+      where: {
+        accountId: account.id,
+        status: "QUEUED",
+        sendAfterAt: { lte: now },
+        isArchived: false,
+        deletedAt: null,
+      },
+      orderBy: [{ sendAfterAt: "asc" }, { queuedAt: "asc" }],
+      select: { queuedAt: true, sendAfterAt: true, message: true },
     });
+    const hasUrgent =
+      nextDueItem &&
+      nextDueItem.sendAfterAt.getTime() - nextDueItem.queuedAt.getTime() <= 5_000;
+
+    if (!hasUrgent) {
+      return NextResponse.json({
+        ok: true,
+        lead: null,
+        waitingForSendGap: true,
+        nextSendAt: nextAllowedSendAt.toISOString(),
+      });
+    }
   }
 
   const queueItem = await db.$transaction(async (tx) => {
@@ -258,8 +277,6 @@ export async function GET(request: Request) {
       ? new Date(latestCommittedSend.sentAt.getTime() + account.minDelaySeconds * 1000)
       : null;
 
-    if (transactionNextAllowedAt && transactionNextAllowedAt > claimNow) return null;
-
     const candidate = await tx.whatsAppQueueItem.findFirst({
       where: {
         accountId: account.id,
@@ -280,21 +297,32 @@ export async function GET(request: Request) {
         formToken: true,
         whatsappLeadId: true,
         callLeadId: true,
+        queuedAt: true,
+        sendAfterAt: true,
       },
     });
 
     if (!candidate) return null;
 
-    const previousDelivery = await tx.whatsAppQueueItem.findFirst({
-      where: {
-        id: { not: candidate.id },
-        phone: candidate.phone,
-        status: { in: [...COMPLETED_WHATSAPP_QUEUE_STATUSES] },
-        deletedAt: null,
-        isArchived: false,
-      },
-      select: { id: true },
-    });
+    const isUrgentFollowUp =
+      candidate.sendAfterAt.getTime() - candidate.queuedAt.getTime() <= 5_000;
+
+    if (transactionNextAllowedAt && transactionNextAllowedAt > claimNow && !isUrgentFollowUp) {
+      return null;
+    }
+
+    const previousDelivery = isUrgentFollowUp
+      ? null
+      : await tx.whatsAppQueueItem.findFirst({
+          where: {
+            id: { not: candidate.id },
+            phone: candidate.phone,
+            status: { in: [...COMPLETED_WHATSAPP_QUEUE_STATUSES] },
+            deletedAt: null,
+            isArchived: false,
+          },
+          select: { id: true },
+        });
 
     if (previousDelivery) {
       await tx.whatsAppQueueItem.updateMany({
@@ -447,6 +475,7 @@ export async function GET(request: Request) {
       phone: queueItem.phone,
       displayName: queueItem.displayName,
       formToken: queueItem.formToken,
+      isUrgentReply: queueItem.sendAfterAt.getTime() - queueItem.queuedAt.getTime() <= 5_000,
       message: await pickVariant(
         account.messageVariants,
         queueItem.message,

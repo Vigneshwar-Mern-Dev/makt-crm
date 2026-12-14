@@ -81,7 +81,7 @@ function forgetPoll(pollId) {
 const CRM_BASE_URL = (process.env.CRM_BASE_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
 const BRIDGE_TOKEN = process.env.WHATSAPP_BRIDGE_TOKEN;
 const ACCOUNT_ID = process.env.WHATSAPP_ACCOUNT_ID || undefined;
-const POLL_MS = Number.parseInt(process.env.WHATSAPP_POLL_MS || "10000", 10);
+const POLL_MS = Number.parseInt(process.env.WHATSAPP_POLL_MS || "5000", 10);
 const SEND_TYPING = process.env.WHATSAPP_SEND_TYPING !== "false";
 const VIDEO_PATH =
   process.env.WHATSAPP_VIDEO_PATH || path.join(process.cwd(), "public", "media", "intro.mp4");
@@ -232,11 +232,17 @@ async function processOutboxOnce() {
       return { hasWork: true };
     }
 
-    // Anti-ban randomized delay before sending (fallback to short 2-5s for instant bot replies when sendAfterAt <= now)
-    const minDelay = outbox.account?.minDelaySeconds ?? outbox.settings?.minDelaySeconds;
-    const maxDelay = outbox.account?.maxDelaySeconds ?? outbox.settings?.maxDelaySeconds;
-    const delayMs = randomDelay(minDelay, maxDelay);
-    console.log(`[baileys] Waiting ${Math.round(delayMs / 1000)}s before sending to ${outbox.lead.phone}.`);
+    // Instant 2-4s delay for customer-initiated bot replies / form confirmations;
+    // normal 120-180s anti-ban delay for cold/auto call outreach.
+    const delayMs = outbox.lead.isUrgentReply
+      ? Math.floor((2 + Math.random() * 2) * 1000)
+      : randomDelay(
+          outbox.account?.minDelaySeconds ?? outbox.settings?.minDelaySeconds,
+          outbox.account?.maxDelaySeconds ?? outbox.settings?.maxDelaySeconds,
+        );
+    console.log(
+      `[baileys] Waiting ${Math.round(delayMs / 1000)}s before sending${outbox.lead.isUrgentReply ? " (instant reply)" : ""} to ${outbox.lead.phone}.`,
+    );
     await sleep(delayMs);
 
     if (!ready || !sock) {
