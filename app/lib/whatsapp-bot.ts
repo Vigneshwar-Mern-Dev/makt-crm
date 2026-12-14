@@ -90,10 +90,10 @@ export function matchLanguageSelection(text: string): { category: BotKeywordCate
     if (entry.patterns.includes(normalized) || entry.patterns.includes(stripped)) {
       return { category: entry.category, language: entry.label };
     }
-    // Also match inputs like "1 tamil", "option 2", "1. tamil"
+    // Also match inputs like "1.", "option 2", "1 tamil" (but NOT "1 lakh" or "2 months")
     const digit = entry.patterns[0];
     if (
-      new RegExp(`^(?:option\\s*)?${digit}(?:[.):\\-\\s]+.*)?$`).test(normalized) ||
+      new RegExp(`^(?:option\\s*)?${digit}[.):\\s]*$`).test(normalized) ||
       (normalized.length <= 24 && entry.patterns.some((p) => p.length > 2 && normalized.includes(p)))
     ) {
       return { category: entry.category, language: entry.label };

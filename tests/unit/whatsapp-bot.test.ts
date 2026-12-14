@@ -77,6 +77,10 @@ describe("Bilingual WhatsApp Auto-Reply Bot Keyword Matcher", () => {
       expect(matchLanguageSelection("4")?.language).toBe("Kannada");
       expect(matchLanguageSelection("5")?.language).toBe("Telugu");
       expect(matchLanguageSelection("telugu")?.language).toBe("Telugu");
+      expect(matchLanguageSelection("1 lakh")).toBeNull();
+      expect(matchLanguageSelection("2 months")).toBeNull();
+      expect(matchLanguageSelection("6")).toBeNull();
+      expect(matchLanguageSelection("100")).toBeNull();
       expect(matchLanguageSelection("hello there")).toBeNull();
     });
 
