@@ -20,9 +20,13 @@ const translations = {
     propertyType: "சொத்து வகை",
     ownProperty: "சொந்த சொத்து",
     rentalProperty: "வாடகை சொத்து",
-    mapsLocation: "Google Maps இருப்பிடம்",
+    mapsLocation: "இருப்பிடம் / முகவரி (விருப்பம்)",
     openMaps: "📍 Maps திற",
-    mapsPlaceholder: "Google Maps லிங்கை இங்கே ஒட்டவும்...",
+    useGps: "📍 தற்போதைய இருப்பிடத்தை எடுக்கவும்",
+    locatingGps: "இருப்பிடம் பெறுகிறது...",
+    gpsSuccess: "இருப்பிடம் இணைக்கப்பட்டது ✓",
+    gpsError: "GPS கிடைக்கவில்லை — நகரம்/தெரு பெயரை தட்டச்சு செய்யலாம்.",
+    mapsPlaceholder: "மேலே உள்ள GPS பட்டனை அழுத்தவும் அல்லது உங்கள் கடை பகுதி/முகவரியை எழுதவும் (விருப்பம்)...",
     submit: "விவரங்களை சமர்ப்பிக்கவும்",
     submitting: "சமர்ப்பிக்கிறது...",
     thankYou: "நன்றி! 🙏",
@@ -41,9 +45,13 @@ const translations = {
     propertyType: "Property Type",
     ownProperty: "Own Property",
     rentalProperty: "Rental Property",
-    mapsLocation: "Google Maps Location",
+    mapsLocation: "Shop Location / Area (Optional)",
     openMaps: "📍 Open Maps",
-    mapsPlaceholder: "Paste Google Maps link here...",
+    useGps: "📍 Use My Current Location",
+    locatingGps: "Getting location...",
+    gpsSuccess: "Location attached ✓",
+    gpsError: "Location blocked — you can type your area/landmark or leave blank.",
+    mapsPlaceholder: "Tap the GPS button above, paste Maps link, or type your area/landmark (optional)...",
     submit: "Submit Details",
     submitting: "Submitting...",
     thankYou: "Thank You!",
@@ -62,9 +70,13 @@ const translations = {
     propertyType: "संपत्ति का प्रकार",
     ownProperty: "अपनी संपत्ति",
     rentalProperty: "किराए की संपत्ति",
-    mapsLocation: "Google Maps लोकेशन",
+    mapsLocation: "दुकान की लोकेशन / पता (वैकल्पिक)",
     openMaps: "📍 Maps खोलें",
-    mapsPlaceholder: "Google Maps लिंक यहाँ पेस्ट करें...",
+    useGps: "📍 मेरी वर्तमान लोकेशन लें",
+    locatingGps: "लोकेशन प्राप्त हो रही है...",
+    gpsSuccess: "लोकेशन जुड़ गई ✓",
+    gpsError: "GPS उपलब्ध नहीं — आप क्षेत्र/पता लिख सकते हैं या खाली छोड़ सकते हैं।",
+    mapsPlaceholder: "ऊपर GPS बटन दबाएं, Maps लिंक पेस्ट करें, या अपना पता लिखें (वैकल्पिक)...",
     submit: "विवरण सबमिट करें",
     submitting: "सबमिट हो रहा है...",
     thankYou: "धन्यवाद! 🙏",
@@ -83,9 +95,13 @@ const translations = {
     propertyType: "ಆಸ್ತಿ ಪ್ರಕಾರ",
     ownProperty: "ಸ್ವಂತ ಆಸ್ತಿ",
     rentalProperty: "ಬಾಡಿಗೆ ಆಸ್ತಿ",
-    mapsLocation: "Google Maps ಸ್ಥಳ",
+    mapsLocation: "ಅಂಗಡಿ ಸ್ಥಳ / ವಿಳಾಸ (ಐಚ್ಛಿಕ)",
     openMaps: "📍 Maps ತೆರೆಯಿರಿ",
-    mapsPlaceholder: "Google Maps ಲಿಂಕ್ ಇಲ್ಲಿ ಅಂಟಿಸಿ...",
+    useGps: "📍 ನನ್ನ ಪ್ರಸ್ತುತ ಸ್ಥಳವನ್ನು ಬಳಸಿ",
+    locatingGps: "ಸ್ಥಳವನ್ನು ಪಡೆಯುತ್ತಿದೆ...",
+    gpsSuccess: "ಸ್ಥಳವನ್ನು ಸೇರಿಸಲಾಗಿದೆ ✓",
+    gpsError: "GPS ಲಭ್ಯವಿಲ್ಲ — ನಿಮ್ಮ ಪ್ರದೇಶ/ವಿಳಾಸವನ್ನು ಟೈಪ್ ಮಾಡಬಹುದು.",
+    mapsPlaceholder: "ಮೇಲಿನ GPS ಬಟನ್ ಒತ್ತಿರಿ, Maps ಲಿಂಕ್ ಅಂಟಿಸಿ ಅಥವಾ ಪ್ರದೇಶವನ್ನು ಬರೆಯಿರಿ (ಐಚ್ಛಿಕ)...",
     submit: "ವಿವರಗಳನ್ನು ಸಲ್ಲಿಸಿ",
     submitting: "ಸಲ್ಲಿಸಲಾಗುತ್ತಿದೆ...",
     thankYou: "ಧನ್ಯವಾದಗಳು! 🙏",
@@ -104,9 +120,13 @@ const translations = {
     propertyType: "ఆస్తి రకం",
     ownProperty: "సొంత ఆస్తి",
     rentalProperty: "అద్దె ఆస్తి",
-    mapsLocation: "Google Maps లొకేషన్",
+    mapsLocation: "షాప్ లొకేషన్ / చిరునామా (ఐచ్ఛికం)",
     openMaps: "📍 Maps తెరవండి",
-    mapsPlaceholder: "Google Maps లింక్ ఇక్కడ పేస్ట్ చేయండి...",
+    useGps: "📍 నా ప్రస్తుత లొకేషన్ తీసుకోండి",
+    locatingGps: "లొకేషన్ తీసుకుంటోంది...",
+    gpsSuccess: "లొకేషన్ జతచేయబడింది ✓",
+    gpsError: "GPS అందుబాటులో లేదు — మీరు ఏరియా/చిరునామా టైప్ చేయవచ్చు.",
+    mapsPlaceholder: "పై GPS బటన్ నొక్కండి, Maps లింక్ పేస్ట్ చేయండి లేదా ఏరియా రాయండి (ఐచ్ఛికం)...",
     submit: "వివరాలను సమర్పించండి",
     submitting: "సమర్పిస్తోంది...",
     thankYou: "ధన్యవాదాలు! 🙏",
@@ -125,6 +145,9 @@ export default function LeadFormPage({ params }: { params: Promise<{ token: stri
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [startedTracked, setStartedTracked] = useState(false);
+  const [mapsLocation, setMapsLocation] = useState("");
+  const [locatingGps, setLocatingGps] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [lang, setLang] = useState<Lang>(() => {
     if (typeof window !== "undefined") {
       const p = new URLSearchParams(window.location.search).get("lang")?.toLowerCase() as Lang | null;
@@ -158,6 +181,30 @@ export default function LeadFormPage({ params }: { params: Promise<{ token: stri
 
     setStartedTracked(true);
     markFormStartedAction(resolvedParams.token).catch(() => {});
+  }
+
+  function handleUseCurrentLocation() {
+    trackStarted();
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGpsStatus({ ok: false, text: t.gpsError });
+      return;
+    }
+    setLocatingGps(true);
+    setGpsStatus(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude.toFixed(6);
+        const lng = pos.coords.longitude.toFixed(6);
+        setMapsLocation(`https://maps.google.com/?q=${lat},${lng}`);
+        setLocatingGps(false);
+        setGpsStatus({ ok: true, text: t.gpsSuccess });
+      },
+      () => {
+        setLocatingGps(false);
+        setGpsStatus({ ok: false, text: t.gpsError });
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -277,11 +324,9 @@ export default function LeadFormPage({ params }: { params: Promise<{ token: stri
             </div>
           </div>
 
-          <label className="block">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-sm font-medium text-slate-300">
-                {t.mapsLocation} <span className="text-rose-400">{t.required}</span>
-              </span>
+          <div className="block">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-sm font-medium text-slate-300">{t.mapsLocation}</span>
               <a
                 className="text-xs text-cyan-400 hover:text-cyan-300 hover:underline"
                 href="https://maps.google.com"
@@ -291,14 +336,28 @@ export default function LeadFormPage({ params }: { params: Promise<{ token: stri
                 {t.openMaps}
               </a>
             </div>
+            <button
+              className="mb-2.5 flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/35 bg-cyan-400/10 px-4 py-2.5 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-400/20 disabled:opacity-60"
+              disabled={locatingGps}
+              onClick={handleUseCurrentLocation}
+              type="button"
+            >
+              {locatingGps ? t.locatingGps : t.useGps}
+            </button>
+            {gpsStatus && (
+              <p className={`mb-2 text-xs ${gpsStatus.ok ? "text-emerald-300" : "text-amber-300"}`}>
+                {gpsStatus.text}
+              </p>
+            )}
             <textarea
-              required
-              className="h-24 w-full resize-none rounded-xl border border-white/10 bg-black/50 p-4 text-white outline-none focus:border-cyan-400 focus:bg-white/5 focus:ring-1 focus:ring-cyan-400"
+              className="h-20 w-full resize-none rounded-xl border border-white/10 bg-black/50 p-3.5 text-sm text-white outline-none focus:border-cyan-400 focus:bg-white/5 focus:ring-1 focus:ring-cyan-400"
               maxLength={2048}
               name="mapsLocation"
+              onChange={(e) => setMapsLocation(e.target.value)}
               placeholder={t.mapsPlaceholder}
+              value={mapsLocation}
             />
-          </label>
+          </div>
         </div>
 
         {error && (

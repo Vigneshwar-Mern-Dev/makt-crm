@@ -35,7 +35,7 @@ export const LANGUAGE_TEMPLATES: Record<SupportedLanguage, string> = {
 • *Website:* https://ownatm.in
 
 உங்கள் இடத்தின் தகுதியை சரிபார்க்க கீழே உள்ள லிங்கில் உங்கள் விவரங்களை பதிவு செய்யுங்கள்:
-{{formLink}}
+{{formLink}}?lang=ta
 
 📞 உதவிக்கு *TALK* அல்லது முகவரிக்கு *OFFICE* என reply செய்யவும்.
 _STOP என reply செய்தால் messages நிறுத்தப்படும்._`,
@@ -48,7 +48,7 @@ We have attached our *Intro Video* with full details below:
 • *Website:* https://ownatm.in
 
 Please share your city & space details here (takes 30 seconds):
-{{formLink}}
+{{formLink}}?lang=en
 
 📞 Reply *TALK* for a callback or *OFFICE* for our location.
 _Reply STOP anytime to opt out._`,
@@ -61,7 +61,7 @@ _Reply STOP anytime to opt out._`,
 • *Website:* https://ownatm.in
 
 अपने शहर और जगह की पात्रता जांचने के लिए नीचे दिए गए लिंक पर जानकारी भरें:
-{{formLink}}
+{{formLink}}?lang=hi
 
 📞 कॉल के लिए *TALK* या पते के लिए *OFFICE* reply करें।
 _STOP reply करके कभी भी बंद कर सकते हैं।_`,
@@ -74,7 +74,7 @@ _STOP reply करके कभी भी बंद कर सकते है�
 • *Website:* https://ownatm.in
 
 ನಿಮ್ಮ ಸ್ಥಳದ ಅರ್ಹತೆಯನ್ನು ಪರಿಶೀಲಿಸಲು ಕೆಳಗಿನ ಲಿಂಕ್‌ನಲ್ಲಿ ವಿವರಗಳನ್ನು ಸಲ್ಲಿಸಿ:
-{{formLink}}
+{{formLink}}?lang=kn
 
 📞 ಕರೆಗಾಗಿ *TALK* ಅಥವಾ ವಿಳಾಸಕ್ಕಾಗಿ *OFFICE* ಎಂದು reply ಮಾಡಿ.
 _ನಿಲ್ಲಿಸಲು STOP ಎಂದು reply ಮಾಡಿ._`,
@@ -87,7 +87,7 @@ _ನಿಲ್ಲಿಸಲು STOP ಎಂದು reply ಮಾಡಿ._`,
 • *Website:* https://ownatm.in
 
 మీ ప్రదేశ అర్హతను తనిఖీ చేయడానికి కింది లింక్‌లో మీ వివరాలను నమోదు చేయండి:
-{{formLink}}
+{{formLink}}?lang=te
 
 📞 కాల్ కోసం *TALK* లేదా చిరునామా కోసం *OFFICE* అని reply చేయండి.
 _ఆపడానికి STOP అని reply చేయండి._`,

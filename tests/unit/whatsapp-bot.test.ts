@@ -80,9 +80,13 @@ describe("Bilingual WhatsApp Auto-Reply Bot Keyword Matcher", () => {
       expect(matchLanguageSelection("hello there")).toBeNull();
     });
 
-    it("includes intro video & formLink without PDF/EPS in all language templates", () => {
+    it("includes intro video & language-pinned formLink without PDF/EPS in all language templates", () => {
+      expect(LANGUAGE_TEMPLATES.Tamil).toContain("{{formLink}}?lang=ta");
+      expect(LANGUAGE_TEMPLATES.English).toContain("{{formLink}}?lang=en");
+      expect(LANGUAGE_TEMPLATES.Hindi).toContain("{{formLink}}?lang=hi");
+      expect(LANGUAGE_TEMPLATES.Kannada).toContain("{{formLink}}?lang=kn");
+      expect(LANGUAGE_TEMPLATES.Telugu).toContain("{{formLink}}?lang=te");
       for (const template of Object.values(LANGUAGE_TEMPLATES)) {
-        expect(template).toContain("{{formLink}}");
         expect(template).not.toContain("MAKT");
         expect(template).not.toContain("EPS");
       }

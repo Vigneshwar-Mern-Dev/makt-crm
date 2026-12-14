@@ -9,7 +9,6 @@ import { queueWhatsAppMessage } from "@/app/lib/whatsapp-lifecycle";
 import { consumeRateLimit, rateLimitKey } from "@/app/lib/rate-limit";
 import { getClientIpFromHeaders } from "@/app/lib/request-ip";
 
-const GOOGLE_MAPS_URL_PATTERN = /^https:\/\/(www\.)?(google\.(com|co\.[a-z]{2}|[a-z]{2,3})\/maps|maps\.google\.(com|co\.[a-z]{2}|[a-z]{2,3})|goo\.gl\/maps|maps\.app\.goo\.gl)[\/\?#]./i;
 const PROPERTY_TYPES = new Set(["OWN", "RENTAL"]);
 const FORM_TOKEN_MIN_LENGTH = 16;
 const FORM_TOKEN_MAX_LENGTH = 128;
@@ -23,22 +22,6 @@ function formLinkTtlMs() {
     : 90;
 
   return days * 24 * 60 * 60 * 1000;
-}
-
-function isValidGoogleMapsUrl(value: string): boolean {
-  if (!value || value.length > 2048) return false;
-
-  // Reject obvious injection attempts
-  const lower = value.toLowerCase().trim();
-  if (lower.startsWith("javascript:") || lower.includes("<script")) return false;
-
-  try {
-    const url = new URL(value);
-    if (url.protocol !== "https:") return false;
-    return GOOGLE_MAPS_URL_PATTERN.test(value);
-  } catch {
-    return false;
-  }
 }
 
 function normalizePhone(value: string) {
@@ -485,10 +468,10 @@ export async function submitFormAction(token: string, formData: FormData) {
     return { ok: false, error: "Please select a valid property type." };
   }
 
-  if (!isValidGoogleMapsUrl(mapsLocation)) {
+  if (mapsLocation.length > 2048) {
     return {
       ok: false,
-      error: "Please paste a valid Google Maps link (e.g., from the Google Maps app or website).",
+      error: "Location details must be 2048 characters or fewer.",
     };
   }
 
@@ -534,8 +517,8 @@ export async function submitFormAction(token: string, formData: FormData) {
         name,
         city,
         propertyType,
-        mapsLocation,
-        rawPayload: { name, city, propertyType, mapsLocation },
+        mapsLocation: mapsLocation || null,
+        rawPayload: { name, city, propertyType, mapsLocation: mapsLocation || null },
       },
       create: {
         formToken: token,
@@ -555,8 +538,8 @@ export async function submitFormAction(token: string, formData: FormData) {
         name,
         city,
         propertyType,
-        mapsLocation,
-        rawPayload: { name, city, propertyType, mapsLocation },
+        mapsLocation: mapsLocation || null,
+        rawPayload: { name, city, propertyType, mapsLocation: mapsLocation || null },
       },
     }),
     ...(context.queueItem
@@ -578,7 +561,7 @@ export async function submitFormAction(token: string, formData: FormData) {
         formName: name,
         formCity: city,
         formPropertyType: propertyType,
-        formMapsLocation: mapsLocation,
+        formMapsLocation: mapsLocation || null,
         formOpenedAt: now,
         formStartedAt: now,
         formSubmittedAt: now,
@@ -591,8 +574,8 @@ export async function submitFormAction(token: string, formData: FormData) {
         displayName: name,
         city,
         ownershipType: propertyType,
-        address: mapsLocation,
-        locationSent: true,
+        address: mapsLocation || null,
+        locationSent: Boolean(mapsLocation),
         isImportant: true,
       },
     }),
@@ -600,7 +583,7 @@ export async function submitFormAction(token: string, formData: FormData) {
       data: {
         leadId: callLeadId,
         actionType: "FORM_SUBMITTED",
-        description: `Customer submitted franchise form: Name: ${name}, City: ${city}, Property: ${propertyType}, Location: ${mapsLocation}`,
+        description: `Customer submitted franchise form: Name: ${name}, City: ${city}, Property: ${propertyType}, Location: ${mapsLocation || "Not provided"}`,
         metadata: {
           whatsappLeadId: context.whatsappLead.id,
           queueItemId: context.queueItem?.id ?? null,
