@@ -116,12 +116,8 @@ function toDigits(phone) {
 function shouldAttachMedia(messageText) {
   if (!VIDEO_PATH || !fs.existsSync(VIDEO_PATH)) return false;
   const text = String(messageText || "").toLowerCase();
-  return (
-    text.includes("intro video") ||
-    text.includes("/atm-franchise/") ||
-    text.includes("/f/") ||
-    text.includes("ownatm")
-  );
+  // Only attach the Tamil intro.mp4 video for the Tamil language template
+  return text.includes("?lang=ta") && text.includes("intro video");
 }
 
 async function postBridge(payload) {

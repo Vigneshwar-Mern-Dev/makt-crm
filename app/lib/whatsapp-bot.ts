@@ -40,7 +40,7 @@ _STOP என reply செய்தால் messages நிறுத்தப்
 
   English: `Hello {{name}}! 🙏 Welcome to *ATM Franchise*.
 
-We have attached our *Intro Video* with full details below:
+Here are our *ATM Franchise* details:
 • *Website:* https://ownatm.in
 
 Please share your city & space details here (takes 30 seconds):
@@ -51,7 +51,7 @@ _Reply STOP anytime to opt out._`,
 
   Hindi: `नमस्ते {{name}}! 🙏 *ATM Franchise* में आपका स्वागत है।
 
-पूरी जानकारी के साथ हमारा *Intro Video* नीचे दिया गया है:
+*ATM Franchise* की जानकारी नीचे दी गई है:
 • *Website:* https://ownatm.in
 
 अपने शहर और जगह की पात्रता जांचने के लिए नीचे दिए गए लिंक पर जानकारी भरें:
@@ -62,7 +62,7 @@ _STOP reply करके कभी भी बंद कर सकते है�
 
   Kannada: `ನಮಸ್ಕಾರ {{name}}! 🙏 *ATM Franchise* ಗೆ ಸುಸ್ವಾಗತ.
 
-ಪೂರ್ಣ ವಿವರಗಳೊಂದಿಗೆ ನಮ್ಮ *Intro Video* ಕೆಳಗೆ ಲಗತ್ತಿಸಲಾಗಿದೆ:
+*ATM Franchise* ವಿವರಗಳು ಕೆಳಗಿವೆ:
 • *Website:* https://ownatm.in
 
 ನಿಮ್ಮ ಸ್ಥಳದ ಅರ್ಹತೆಯನ್ನು ಪರಿಶೀಲಿಸಲು ಕೆಳಗಿನ ಲಿಂಕ್‌ನಲ್ಲಿ ವಿವರಗಳನ್ನು ಸಲ್ಲಿಸಿ:
@@ -73,7 +73,7 @@ _ನಿಲ್ಲಿಸಲು STOP ಎಂದು reply ಮಾಡಿ._`,
 
   Telugu: `నమస్కారం {{name}}! 🙏 *ATM Franchise* కు స్వాగతం.
 
-పూర్తి వివరాలతో మా *Intro Video* కింద జతచేయబడింది:
+*ATM Franchise* వివరాలు కింద ఉన్నాయి:
 • *Website:* https://ownatm.in
 
 మీ ప్రదేశ అర్హతను తనిఖీ చేయడానికి కింది లింక్‌లో మీ వివరాలను నమోదు చేయండి:
