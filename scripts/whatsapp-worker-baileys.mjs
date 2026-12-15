@@ -274,12 +274,30 @@ async function processOutboxOnce() {
 
     const jid = exists.jid;
 
-    // Optional typing indicator
+    // Realistic human-like presence & typing simulation before sending
     if (SEND_TYPING) {
       try {
+        await sock.presenceSubscribe(jid).catch(() => {});
+        await sock.sendPresenceUpdate("available", jid);
+        await sleep(350 + Math.floor(Math.random() * 450));
+
+        const baseMs = outbox.lead.isUrgentReply
+          ? Math.min(3200, Math.max(1500, outbox.lead.message.length * 15))
+          : Math.min(6500, Math.max(2500, outbox.lead.message.length * 25));
+        const jitterMs = Math.floor(Math.random() * 800);
+        const typingMs = baseMs + jitterMs;
+
         await sock.sendPresenceUpdate("composing", jid);
-        await sleep(Math.min(4000, Math.max(1200, outbox.lead.message.length * 25)));
-        await sock.sendPresenceUpdate("paused", jid);
+        if (typingMs > 4000) {
+          await sleep(Math.floor(typingMs * 0.55));
+          // Natural brief pause while reading/thinking, then resume typing
+          await sock.sendPresenceUpdate("paused", jid);
+          await sleep(400 + Math.floor(Math.random() * 400));
+          await sock.sendPresenceUpdate("composing", jid);
+          await sleep(Math.floor(typingMs * 0.45));
+        } else {
+          await sleep(typingMs);
+        }
       } catch {
         // Ignore presence errors
       }
@@ -288,12 +306,20 @@ async function processOutboxOnce() {
     // 1. Send ONE crisp welcome/reply message (Type 1-5 OR Click direct form link — no Poll)
     const textMsg = await sock.sendMessage(jid, { text: outbox.lead.message });
     const sentProviderMessageId = textMsg?.key?.id || null;
+    if (SEND_TYPING) {
+      await sock.sendPresenceUpdate("paused", jid).catch(() => {});
+    }
     console.log(`[baileys] Sent text message to ${outbox.lead.phone} (id=${sentProviderMessageId || "none"}).`);
 
     // 2. Send RAW playable MP4 Video natively (NO PDF, NO links!)
     if (shouldAttachMedia(outbox.lead.message)) {
       if (VIDEO_PATH && fs.existsSync(VIDEO_PATH)) {
         try {
+          if (SEND_TYPING) {
+            await sleep(900 + Math.floor(Math.random() * 800));
+            await sock.sendPresenceUpdate("composing", jid).catch(() => {});
+            await sleep(900 + Math.floor(Math.random() * 600));
+          }
           const videoBuffer = fs.readFileSync(VIDEO_PATH);
           await sock.sendMessage(jid, {
             video: videoBuffer,
@@ -305,6 +331,10 @@ async function processOutboxOnce() {
           console.warn(`[baileys] RAW MP4 send failed for ${outbox.lead.phone}:`, vidErr.message);
         }
       }
+    }
+
+    if (SEND_TYPING) {
+      await sock.sendPresenceUpdate("unavailable", jid).catch(() => {});
     }
 
     await postOutboxResult(currentLeadId, true, null, null, sentProviderMessageId);
