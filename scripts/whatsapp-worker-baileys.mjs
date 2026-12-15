@@ -98,6 +98,18 @@ let sock = null;
 let ready = false;
 let shuttingDown = false;
 let loopRunning = false;
+const seenInboundMsgIds = new Set();
+
+function rememberInboundMsgId(msgId) {
+  if (!msgId) return false;
+  if (seenInboundMsgIds.has(msgId)) return true;
+  seenInboundMsgIds.add(msgId);
+  if (seenInboundMsgIds.size > 500) {
+    const oldest = seenInboundMsgIds.keys().next().value;
+    if (oldest) seenInboundMsgIds.delete(oldest);
+  }
+  return false;
+}
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -331,6 +343,15 @@ async function startOutboxLoop() {
 async function startSocket() {
   fs.mkdirSync(AUTH_DIR, { recursive: true });
   loadSentPolls();
+  if (sock) {
+    try {
+      sock.ev.removeAllListeners();
+      sock.end?.(undefined);
+    } catch {
+      // Ignore cleanup errors
+    }
+    sock = null;
+  }
   const { state, saveCreds } = await loadMultiFileAuthState(AUTH_DIR);
   const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: undefined }));
 
@@ -404,6 +425,7 @@ async function startSocket() {
     if (type !== "notify") return;
     for (const msg of messages) {
       if (!msg.message || msg.key.fromMe) continue;
+      if (msg.key?.id && rememberInboundMsgId(msg.key.id)) continue;
       const rawJid = msg.key.remoteJid || "";
       const altJid = msg.key.remoteJidAlt || "";
       const phoneJid = rawJid.endsWith("@s.whatsapp.net")

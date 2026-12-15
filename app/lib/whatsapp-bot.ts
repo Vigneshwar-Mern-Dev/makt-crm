@@ -243,6 +243,25 @@ export async function processInboundBotReply(input: {
   // 0. Language Selection Handling (1-5: Tamil, English, Hindi, Kannada, Telugu)
   const langMatch = matchLanguageSelection(message);
   if (langMatch) {
+    const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
+    const recentSameLanguage = await db.callActivity.findFirst({
+      where: {
+        leadId: callLeadId,
+        actionType: "NOTE_ADDED",
+        description: `[Bot Language Selected] Customer chose ${langMatch.language}`,
+        createdAt: { gte: twelveHoursAgo },
+      },
+      select: { id: true },
+    });
+
+    if (recentSameLanguage) {
+      return {
+        category: langMatch.category,
+        handled: false,
+        reason: `duplicate_language_${langMatch.language.toLowerCase()}`,
+      };
+    }
+
     const template = LANGUAGE_TEMPLATES[langMatch.language];
     await db.$transaction([
       db.callLead.update({
