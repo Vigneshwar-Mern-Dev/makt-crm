@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchCategory, matchLanguageSelection, BOT_TEMPLATES, LANGUAGE_TEMPLATES } from "@/app/lib/whatsapp-bot";
+import { matchCategory, matchLanguageSelection, detectCustomerLanguage, BOT_TEMPLATES, LANGUAGE_TEMPLATES, DOUBT_FORM_CALLBACK_TEMPLATES } from "@/app/lib/whatsapp-bot";
 import { renderWhatsAppMessage } from "@/app/lib/whatsapp-message";
 
 describe("Bilingual WhatsApp Auto-Reply Bot Keyword Matcher", () => {
@@ -101,6 +101,27 @@ describe("Bilingual WhatsApp Auto-Reply Bot Keyword Matcher", () => {
         expect(template).not.toContain("MAKT");
         expect(template).not.toContain("EPS");
       }
+    });
+  });
+
+  describe("detectCustomerLanguage & doubt callback templates", () => {
+    it("detects Tamil, Tanglish, Hindi, Kannada, Telugu, and falls back to saved or English", () => {
+      expect(detectCustomerLanguage("என் கடையில் ATM வைக்க முடியுமா?")).toBe("Tamil");
+      expect(detectCustomerLanguage("evlo space venum bro?")).toBe("Tamil");
+      expect(detectCustomerLanguage("मुझे ATM लगवाना है")).toBe("Hindi");
+      expect(detectCustomerLanguage("kitna paisa lagega")).toBe("Hindi");
+      expect(detectCustomerLanguage("ನನಗೆ ಮಾಹಿತಿ ಬೇಕು")).toBe("Kannada");
+      expect(detectCustomerLanguage("వివరాలు పంపండి")).toBe("Telugu");
+      expect(detectCustomerLanguage("can i install in village?", "Tamil")).toBe("Tamil");
+      expect(detectCustomerLanguage("can i install in village?")).toBe("English");
+    });
+
+    it("includes language-pinned formLink in every doubt callback template", () => {
+      expect(DOUBT_FORM_CALLBACK_TEMPLATES.Tamil).toContain("{{formLink}}?lang=ta");
+      expect(DOUBT_FORM_CALLBACK_TEMPLATES.English).toContain("{{formLink}}?lang=en");
+      expect(DOUBT_FORM_CALLBACK_TEMPLATES.Hindi).toContain("{{formLink}}?lang=hi");
+      expect(DOUBT_FORM_CALLBACK_TEMPLATES.Kannada).toContain("{{formLink}}?lang=kn");
+      expect(DOUBT_FORM_CALLBACK_TEMPLATES.Telugu).toContain("{{formLink}}?lang=te");
     });
   });
 

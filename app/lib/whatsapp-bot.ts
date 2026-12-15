@@ -16,6 +16,7 @@ export type BotKeywordCategory =
   | "DOCUMENTS"
   | "COMMISSION"
   | "DETAILS_NUDGE"
+  | "DOUBT_CALLBACK"
   | "URGENT_CALL"
   | "NONE";
 
@@ -85,6 +86,57 @@ _ನಿಲ್ಲಿಸಲು STOP ಎಂದು reply ಮಾಡಿ._`,
 📞 కాల్ కోసం *TALK* లేదా చిరునామా కోసం *OFFICE* అని reply చేయండి.
 _ఆపడానికి STOP అని reply చేయండి._`,
 };
+
+const LANG_QUERY_CODE: Record<SupportedLanguage, string> = {
+  Tamil: "ta",
+  English: "en",
+  Hindi: "hi",
+  Kannada: "kn",
+  Telugu: "te",
+};
+
+export function detectCustomerLanguage(
+  text: string,
+  savedLanguage?: string | null,
+): SupportedLanguage {
+  const raw = String(text || "").trim();
+  if (/[\u0B80-\u0BFF]/.test(raw)) return "Tamil";
+  if (/[\u0900-\u097F]/.test(raw)) return "Hindi";
+  if (/[\u0C80-\u0CFF]/.test(raw)) return "Kannada";
+  if (/[\u0C00-\u0C7F]/.test(raw)) return "Telugu";
+
+  const lower = raw.toLowerCase();
+  if (/\b(evlo|pannanum|kidaikum|irukku|iruku|venum|pothuma|epdi|sollunga|kadai|kada|enna|bro)\b/.test(lower)) {
+    return "Tamil";
+  }
+  if (/\b(kitna|chahiye|kaise|kahan|batao|paisa|dukan|mera|mujhe|bhai)\b/.test(lower)) {
+    return "Hindi";
+  }
+
+  if (savedLanguage && savedLanguage in LANG_QUERY_CODE) {
+    return savedLanguage as SupportedLanguage;
+  }
+  return "English";
+}
+
+export const DOUBT_FORM_CALLBACK_TEMPLATES: Record<SupportedLanguage, string> = {
+  Tamil: `வணக்கம் {{name}}! 🙏 உங்கள் சந்தேகங்களுக்கு தெளிவான விளக்கம் பெற கீழே உள்ள 30 விநாடி படிவத்தை பூர்த்தி செய்யுங்கள் — எங்கள் *ATM Franchise* அதிகாரி விரைவில் உங்களை அழைப்பார்:
+{{formLink}}?lang=ta`,
+  English: `Hello {{name}}! 🙏 To get all your doubts answered clearly, please fill out this quick 30-second form — our *ATM Franchise* executive will call you shortly:
+{{formLink}}?lang=en`,
+  Hindi: `नमस्ते {{name}}! 🙏 आपके सभी सवालों के सही जवाब के लिए कृपया नीचे दिए गए 30-सेकंड के फॉर्म को भरें — हमारे *ATM Franchise* अधिकारी जल्द ही आपको कॉल करेंगे:
+{{formLink}}?lang=hi`,
+  Kannada: `ನಮಸ್ಕಾರ {{name}}! 🙏 ನಿಮ್ಮ ಎಲ್ಲಾ ಸಂದೇಹಗಳಿಗೆ ಸ್ಪಷ್ಟ ಉತ್ತರ ಪಡೆಯಲು ದಯವಿಟ್ಟು ಕೆಳಗಿನ 30-ಸೆಕೆಂಡ್ ಫಾರ್ಮ್ ಅನ್ನು ಭರ್ತಿ ಮಾಡಿ — ನಮ್ಮ *ATM Franchise* ಅಧಿಕಾರಿ ಶೀಘ್ರದಲ್ಲೇ ನಿಮಗೆ ಕರೆ ಮಾಡುತ್ತಾರೆ:
+{{formLink}}?lang=kn`,
+  Telugu: `నమస్కారం {{name}}! 🙏 మీ సందేహాలన్నింటికీ స్పష్టమైన సమాధానం కోసం దయచేసి కింది 30-సెకన్ల ఫారమ్‌ను పూర్తి చేయండి — మా *ATM Franchise* అధికారి త్వరలోనే మీకు కాల్ చేస్తారు:
+{{formLink}}?lang=te`,
+};
+
+function isSimpleAckOnly(text: string): boolean {
+  const lower = text.toLowerCase().replace(/[.!?,🙏👍👌]+/g, "").trim();
+  if (!lower || /^\d+$/.test(lower)) return true;
+  return ["ok", "okay", "yes", "yeah", "yep", "thanks", "thank you", "tq", "ty", "done", "fine", "good", "hi", "hello"].includes(lower);
+}
 
 export function matchLanguageSelection(text: string): { category: BotKeywordCategory; language: SupportedLanguage } | null {
   const normalized = text.toLowerCase().trim();
@@ -266,13 +318,15 @@ export const BOT_TEMPLATES = {
 • மாதாந்திர வருமானம்: ₹25,000 முதல் ₹75,000+ வரை (பரிவர்த்தனைகளின் அடிப்படையில்)
 • மெஷின் பராமரிப்பு மற்றும் பண நிர்வாகம் அனைத்தும் வங்கி கூட்டாளர்களால் கவனிக்கப்படும்.
 
-எங்கள் நிர்வாகி உங்களை தொடர்பு கொண்டு உங்கள் மாவட்டத்திற்கான சிறப்பு சலுகைகளை விளக்குவார்! 🙏`,
+உங்கள் விவரங்களை பூர்த்தி செய்தால் எங்கள் நிர்வாகி உங்களை அழைத்து விளக்குவார்:
+{{formLink}} 🙏`,
 
   LOCATION: `{வணக்கம்|Hi}! 🙏 ATM Franchise Head Office:
 📍 தமிழ்நாடு (Tamil Nadu, India)
 🕒 அலுவலக நேரம்: திங்கள் – சனி, காலை 9:30 முதல் மாலை 6:30 வரை
 
-எங்கள் மேலாளர் உங்களை தொடர்பு கொள்ளும்போது உங்கள் ஊருக்கு அருகிலுள்ள ATM மையங்கள் மற்றும் திட்ட விவரங்களை வழங்குவார். நன்றி!`,
+கீழே உள்ள லிங்கில் உங்கள் விவரங்களை பூர்த்தி செய்தால் எங்கள் மேலாளர் உங்களை அழைத்து அருகிலுள்ள ATM விவரங்களை வழங்குவார்:
+{{formLink}} 🙏`,
 
   URGENT_CALL: `{வணக்கம்|Hi}! 🙏 உங்கள் கோரிக்கை [HIGH PRIORITY]-ல் வைக்கப்பட்டுள்ளது. 
 
@@ -284,14 +338,16 @@ export const BOT_TEMPLATES = {
 • வங்கி கணக்கு விவரம் (Bank Passbook / Cancelled Cheque)
 • கடை EB Bill மற்றும் வாடகை ஒப்பந்தம் / சொத்து வரி ரசீது
 
-விண்ணப்பிக்க *1–5* (மொழி) reply செய்யவும் அல்லது *TALK* என reply செய்தால் எங்கள் அதிகாரி உங்களை அழைப்பார்! 🙏`,
+கீழே உள்ள லிங்கில் விண்ணப்பிக்கவும் — எங்கள் அதிகாரி உங்களை அழைப்பார்:
+{{formLink}} 🙏`,
 
   COMMISSION: `{வணக்கம்|Hi}! 🙏 *ATM Franchise* வருமான விவரங்கள் (Income & Commission):
 
 • ஒவ்வொரு ATM பரிவர்த்தனைக்கும் (Cash Withdrawal / Balance Enquiry) நிலையான கமிஷன் கிடைக்கும்.
 • உங்கள் இடத்தின் மக்கள் நடமாட்டத்தைப் பொறுத்து மாதம் ₹25,000 முதல் ₹75,000+ வரை வருமான வாய்ப்பு உள்ளது.
 
-உங்கள் பகுதிக்கு எவ்வளவு வருமானம் கிடைக்கும் என அறிய *1* (தமிழ் + Video) அல்லது *2* (English) என reply செய்யவும்! 🙏`,
+உங்கள் பகுதிக்கு எவ்வளவு வருமானம் கிடைக்கும் என அறிய கீழே உள்ள லிங்கில் விவரங்களை பூர்த்தி செய்யுங்கள்:
+{{formLink}} 🙏`,
 
   DETAILS_NUDGE: `{வணக்கம்|Hi}! 🙏 *ATM Franchise* முழு விவரங்களுக்கு கீழே உள்ள எண்ணை reply செய்யவும்:
 
@@ -312,10 +368,13 @@ export async function processInboundBotReply(input: {
   displayName?: string;
 }): Promise<BotEvaluationResult> {
   const { phone, message, callLeadId, accountId, displayName = "Caller" } = input;
-  const category = matchCategory(message);
+  let category = matchCategory(message);
 
   if (category === "NONE") {
-    return { category: "NONE", handled: false, reason: "no_keyword_matched" };
+    if (isSimpleAckOnly(message) || message.trim().length < 4) {
+      return { category: "NONE", handled: false, reason: "no_keyword_matched" };
+    }
+    category = "DOUBT_CALLBACK";
   }
 
   // 0. Language Selection Handling (1-5: Tamil, English, Hindi, Kannada, Telugu)
@@ -460,7 +519,17 @@ export async function processInboundBotReply(input: {
 
   // Queue automated bot reply
   if (accountId) {
-    const template = BOT_TEMPLATES[category as keyof typeof BOT_TEMPLATES];
+    let template: string | undefined;
+    if (category === "DOUBT_CALLBACK") {
+      const callLeadRecord = await db.callLead.findUnique({
+        where: { id: callLeadId },
+        select: { language: true },
+      });
+      const detectedLang = detectCustomerLanguage(message, callLeadRecord?.language);
+      template = DOUBT_FORM_CALLBACK_TEMPLATES[detectedLang];
+    } else {
+      template = BOT_TEMPLATES[category as keyof typeof BOT_TEMPLATES];
+    }
     if (!template) {
       return { category, handled: false, reason: "no_template" };
     }
