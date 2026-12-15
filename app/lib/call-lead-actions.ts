@@ -519,6 +519,11 @@ export async function createManualCallLeadAction(data: {
       update: {
         displayName,
         organizationId: existingLead?.organizationId ?? org.id,
+        deletedAt: null,
+        deletedBy: null,
+        isArchived: false,
+        archivedAt: null,
+        archivedBy: null,
         email: optionalTrimmedUpdate(data.email),
         city: optionalTrimmedUpdate(data.city),
         language: optionalTrimmedUpdate(data.language),

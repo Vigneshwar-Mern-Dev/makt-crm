@@ -66,7 +66,18 @@ export async function POST(request: Request) {
   const lead = await db.whatsAppLead.findFirst({
     where: { phone, deletedAt: null },
     orderBy: { updatedAt: "desc" },
-    select: { id: true, status: true, accountId: true, displayName: true },
+    select: {
+      id: true,
+      status: true,
+      accountId: true,
+      displayName: true,
+      lastSentAt: true,
+      queueItems: {
+        where: { deletedAt: null },
+        take: 1,
+        select: { id: true },
+      },
+    },
   });
 
   if (!lead) {
@@ -143,9 +154,12 @@ export async function POST(request: Request) {
 
   console.log(`[whatsapp-inbox] Tracked reply for lead ${lead.id} (${phone}).`);
 
-  // Evaluate interactive bot keywords (skip saved personal contacts)
+  // Evaluate interactive bot keywords:
+  // If we already sent this contact a WhatsApp campaign/welcome message (e.g. Manual Add or Send WA),
+  // ALWAYS process their 1-5 / FAQ replies even if their CallLead has a real name.
+  const hasOutboundCampaign = Boolean(lead.lastSentAt || lead.queueItems.length > 0);
   let botResult = null;
-  if (isPersonalContact) {
+  if (isPersonalContact && !hasOutboundCampaign) {
     console.log(`[whatsapp-inbox] Skipping bot auto-reply for saved personal contact "${callLead.displayName}" (${phone}).`);
   } else {
     try {
