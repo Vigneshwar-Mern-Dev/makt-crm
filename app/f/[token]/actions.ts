@@ -207,7 +207,18 @@ async function findOrCreateCallLead(phone: string, displayName: string) {
 
   if (existing) {
     if (existing.deletedAt || existing.isArchived) {
-      throw new Error("This form belongs to an archived call lead.");
+      return db.callLead.update({
+        where: { id: existing.id },
+        data: {
+          deletedAt: null,
+          deletedBy: null,
+          isArchived: false,
+          archivedAt: null,
+          archivedBy: null,
+          ...(displayName ? { displayName } : {}),
+        },
+        select: { id: true },
+      });
     }
 
     return existing;
@@ -577,6 +588,11 @@ export async function submitFormAction(token: string, formData: FormData) {
         address: mapsLocation || null,
         locationSent: Boolean(mapsLocation),
         isImportant: true,
+        deletedAt: null,
+        deletedBy: null,
+        isArchived: false,
+        archivedAt: null,
+        archivedBy: null,
       },
     }),
     db.callActivity.create({

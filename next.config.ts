@@ -28,7 +28,7 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+    value: "camera=(), microphone=(), geolocation=(self), browsing-topics=()",
   },
   ...(isProduction
     ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]
@@ -36,6 +36,16 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  experimental: {
+    serverActions: {
+      allowedOrigins: [
+        "apply.atmfranchise.in",
+        "crm.planle.com",
+        "localhost:3000",
+        "127.0.0.1:3000",
+      ],
+    },
+  },
   turbopack: {
     root: projectRoot,
   },
