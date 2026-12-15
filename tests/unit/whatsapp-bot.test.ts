@@ -37,6 +37,13 @@ describe("Bilingual WhatsApp Auto-Reply Bot Keyword Matcher", () => {
       expect(matchCategory("இடம் எங்குள்ளது?")).toBe("LOCATION");
     });
 
+    it("matches DOCUMENTS, COMMISSION, and DETAILS_NUDGE inquiries", () => {
+      expect(matchCategory("what documents are needed?")).toBe("DOCUMENTS");
+      expect(matchCategory("monthly commission and profit?")).toBe("COMMISSION");
+      expect(matchCategory("send details please")).toBe("DETAILS_NUDGE");
+      expect(matchCategory("interested")).toBe("DETAILS_NUDGE");
+    });
+
     it("returns NONE when no trigger keywords match", () => {
       expect(matchCategory("ok")).toBe("NONE");
       expect(matchCategory("yes")).toBe("NONE");

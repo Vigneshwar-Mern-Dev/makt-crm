@@ -13,6 +13,9 @@ export type BotKeywordCategory =
   | "DNC"
   | "INVESTMENT"
   | "LOCATION"
+  | "DOCUMENTS"
+  | "COMMISSION"
+  | "DETAILS_NUDGE"
   | "URGENT_CALL"
   | "NONE";
 
@@ -161,6 +164,38 @@ const KEYWORD_PATTERNS = {
     "please call",
     "call immediately",
   ],
+  DOCUMENTS: [
+    "document",
+    "documents",
+    "kyc",
+    "aadhar",
+    "aadhaar",
+    "pan card",
+    "proof",
+    "ஆவணங்கள்",
+  ],
+  COMMISSION: [
+    "commission",
+    "income",
+    "profit",
+    "earning",
+    "revenue",
+    "monthly rent",
+    "வருமானம்",
+    "லாபம்",
+  ],
+  DETAILS_NUDGE: [
+    "details",
+    "detail",
+    "info",
+    "information",
+    "brochure",
+    "interested",
+    "send details",
+    "விவரம்",
+    "தகவல்",
+    "அனுப்பு",
+  ],
 };
 
 export function matchCategory(text: string): BotKeywordCategory {
@@ -200,6 +235,24 @@ export function matchCategory(text: string): BotKeywordCategory {
     }
   }
 
+  for (const kw of KEYWORD_PATTERNS.DOCUMENTS) {
+    if (normalized.includes(kw)) {
+      return "DOCUMENTS";
+    }
+  }
+
+  for (const kw of KEYWORD_PATTERNS.COMMISSION) {
+    if (normalized.includes(kw)) {
+      return "COMMISSION";
+    }
+  }
+
+  for (const kw of KEYWORD_PATTERNS.DETAILS_NUDGE) {
+    if (normalized.includes(kw)) {
+      return "DETAILS_NUDGE";
+    }
+  }
+
   return "NONE";
 }
 
@@ -224,6 +277,31 @@ export const BOT_TEMPLATES = {
   URGENT_CALL: `{வணக்கம்|Hi}! 🙏 உங்கள் கோரிக்கை [HIGH PRIORITY]-ல் வைக்கப்பட்டுள்ளது. 
 
 எங்கள் மூத்த ATM Franchise அதிகாரி இன்னும் 15–30 நிமிடங்களில் உங்கள் எண்ணை அழைப்பார். தயவுசெய்து உங்கள் அழைப்பை எதிர்நோக்கவும்! நன்றி! 🙏`,
+
+  DOCUMENTS: `{வணக்கம்|Hi}! 🙏 *ATM Franchise* தேவையான ஆவணங்கள் (Required Documents):
+
+• ஆதார் அட்டை (Aadhaar Card) & PAN Card
+• வங்கி கணக்கு விவரம் (Bank Passbook / Cancelled Cheque)
+• கடை EB Bill மற்றும் வாடகை ஒப்பந்தம் / சொத்து வரி ரசீது
+
+விண்ணப்பிக்க *1–5* (மொழி) reply செய்யவும் அல்லது *TALK* என reply செய்தால் எங்கள் அதிகாரி உங்களை அழைப்பார்! 🙏`,
+
+  COMMISSION: `{வணக்கம்|Hi}! 🙏 *ATM Franchise* வருமான விவரங்கள் (Income & Commission):
+
+• ஒவ்வொரு ATM பரிவர்த்தனைக்கும் (Cash Withdrawal / Balance Enquiry) நிலையான கமிஷன் கிடைக்கும்.
+• உங்கள் இடத்தின் மக்கள் நடமாட்டத்தைப் பொறுத்து மாதம் ₹25,000 முதல் ₹75,000+ வரை வருமான வாய்ப்பு உள்ளது.
+
+உங்கள் பகுதிக்கு எவ்வளவு வருமானம் கிடைக்கும் என அறிய *1* (தமிழ் + Video) அல்லது *2* (English) என reply செய்யவும்! 🙏`,
+
+  DETAILS_NUDGE: `{வணக்கம்|Hi}! 🙏 *ATM Franchise* முழு விவரங்களுக்கு கீழே உள்ள எண்ணை reply செய்யவும்:
+
+1️⃣ தமிழ் (Tamil + Intro Video)
+2️⃣ English
+3️⃣ हिंदी (Hindi)
+4️⃣ ಕನ್ನಡ (Kannada)
+5️⃣ తెలుగు (Telugu)
+
+அல்லது உங்கள் *பெயர், ஊர், சொந்த/வாடகை கடை* விவரத்தை இங்கேயே reply செய்யலாம்! 🙏`,
 };
 
 export async function processInboundBotReply(input: {

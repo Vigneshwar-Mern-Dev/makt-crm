@@ -45,8 +45,24 @@ export async function POST(request: Request) {
       displayName: `Caller ${phone.slice(-4)}`,
       lastContactedAt: receivedAt,
     },
-    select: { id: true, displayName: true },
+    select: { id: true, displayName: true, localContactName: true },
   });
+
+  const isPersonalContact = (() => {
+    if (callLead.localContactName?.trim()) return true;
+    const raw = (callLead.displayName || "").trim();
+    if (!raw) return false;
+    const lower = raw.toLowerCase();
+    const isGeneric =
+      lower === "caller" ||
+      lower.startsWith("caller ") ||
+      lower === "lead" ||
+      lower.startsWith("lead ") ||
+      lower.startsWith("unknown") ||
+      /^[+\d\s\-()]+$/.test(raw);
+    return !isGeneric;
+  })();
+
   const lead = await db.whatsAppLead.findFirst({
     where: { phone, deletedAt: null },
     orderBy: { updatedAt: "desc" },
@@ -54,6 +70,11 @@ export async function POST(request: Request) {
   });
 
   if (!lead) {
+    if (isPersonalContact) {
+      console.log(`[whatsapp-inbox] Skipping bot & lead creation for saved personal contact "${callLead.displayName}" (${phone}).`);
+      return NextResponse.json({ ok: true, action: "ignored_personal_contact" });
+    }
+
     const created = await db.whatsAppLead.create({
       data: {
         accountId: account?.id ?? null,
@@ -122,18 +143,22 @@ export async function POST(request: Request) {
 
   console.log(`[whatsapp-inbox] Tracked reply for lead ${lead.id} (${phone}).`);
 
-  // Evaluate interactive bot keywords (Opt-Out, Investment, Location, Priority Call)
+  // Evaluate interactive bot keywords (skip saved personal contacts)
   let botResult = null;
-  try {
-    botResult = await processInboundBotReply({
-      phone,
-      message,
-      callLeadId: callLead.id,
-      accountId: account?.id ?? lead?.accountId,
-      displayName: callLead.displayName,
-    });
-  } catch (botErr) {
-    console.error("[whatsapp-inbox] Bot processing error:", botErr);
+  if (isPersonalContact) {
+    console.log(`[whatsapp-inbox] Skipping bot auto-reply for saved personal contact "${callLead.displayName}" (${phone}).`);
+  } else {
+    try {
+      botResult = await processInboundBotReply({
+        phone,
+        message,
+        callLeadId: callLead.id,
+        accountId: account?.id ?? lead?.accountId,
+        displayName: callLead.displayName,
+      });
+    } catch (botErr) {
+      console.error("[whatsapp-inbox] Bot processing error:", botErr);
+    }
   }
 
   return NextResponse.json({
