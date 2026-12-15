@@ -108,20 +108,13 @@ export async function POST(request: Request) {
       },
     });
 
-    // Also run keyword / language-selection bot for first-time inbound messages
-    const botResult = await processInboundBotReply({
-      phone,
-      message,
-      callLeadId: callLead.id,
-      accountId: account?.id,
-      displayName: callLead.displayName,
-    }).catch(() => null);
-
+    // Only run bot for callers who actually received our Welcome template;
+    // strangers/unsolicited inbound messages are saved in Inbox without bot auto-reply.
     return NextResponse.json({
       ok: true,
       action: "created_from_unknown",
       leadId: created.id,
-      botHandled: botResult?.handled ?? false,
+      botHandled: false,
     });
   }
 
@@ -154,13 +147,11 @@ export async function POST(request: Request) {
 
   console.log(`[whatsapp-inbox] Tracked reply for lead ${lead.id} (${phone}).`);
 
-  // Evaluate interactive bot keywords:
-  // If we already sent this contact a WhatsApp campaign/welcome message (e.g. Manual Add or Send WA),
-  // ALWAYS process their 1-5 / FAQ replies even if their CallLead has a real name.
+  // Only run bot for contacts who actually received our outbound Welcome template.
   const hasOutboundCampaign = Boolean(lead.lastSentAt || lead.queueItems.length > 0);
   let botResult = null;
-  if (isPersonalContact && !hasOutboundCampaign) {
-    console.log(`[whatsapp-inbox] Skipping bot auto-reply for saved personal contact "${callLead.displayName}" (${phone}).`);
+  if (!hasOutboundCampaign) {
+    console.log(`[whatsapp-inbox] Skipping bot auto-reply for "${callLead.displayName}" (${phone}): no outbound welcome template sent.`);
   } else {
     try {
       botResult = await processInboundBotReply({

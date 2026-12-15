@@ -469,6 +469,13 @@ export async function processInboundBotReply(input: {
           description: `[Bot Language Selected] Customer chose ${langMatch.language}`,
         },
       }),
+      db.callActivity.create({
+        data: {
+          leadId: callLeadId,
+          actionType: "NOTE_ADDED",
+          description: "[Bot Handled - Stopped]",
+        },
+      }),
     ]);
 
     if (accountId) {
