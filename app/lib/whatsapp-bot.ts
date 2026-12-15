@@ -377,6 +377,63 @@ export async function processInboundBotReply(input: {
     category = "DOUBT_CALLBACK";
   }
 
+  // 1. DNC Opt-Out Handling (always honored even after bot handoff)
+  if (category === "DNC") {
+    await db.$transaction([
+      db.whatsAppLead.updateMany({
+        where: { phone, deletedAt: null },
+        data: { status: WhatsAppLeadStatus.DO_NOT_CONTACT },
+      }),
+      db.callLead.update({
+        where: { id: callLeadId },
+        data: { status: "CLOSED" },
+      }),
+      db.callActivity.create({
+        data: {
+          leadId: callLeadId,
+          actionType: "NOTE_ADDED",
+          description: `Customer opted out via WhatsApp keyword ("${message.slice(0, 50)}")`,
+        },
+      }),
+    ]);
+
+    if (accountId) {
+      await queueWhatsAppMessage({
+        accountId,
+        phone,
+        displayName,
+        message: BOT_TEMPLATES.DNC,
+        callLeadId,
+        source: "bot_dnc_confirm",
+        allowFollowUp: true,
+        urgent: true,
+      }).catch(() => {});
+    }
+
+    return { category: "DNC", handled: true, replyText: BOT_TEMPLATES.DNC };
+  }
+
+  // Stop-after-handoff guard: once the bot has sent the form-callback reply,
+  // stay silent on all further messages from this client so human agents can handle them.
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const alreadyHandedOff = await db.callActivity.findFirst({
+    where: {
+      leadId: callLeadId,
+      actionType: "NOTE_ADDED",
+      description: "[Bot Handled - Stopped]",
+      createdAt: { gte: sevenDaysAgo },
+    },
+    select: { id: true },
+  });
+
+  if (alreadyHandedOff) {
+    return {
+      category,
+      handled: false,
+      reason: "bot_stopped_after_handoff",
+    };
+  }
+
   // 0. Language Selection Handling (1-5: Tamil, English, Hindi, Kannada, Telugu)
   const langMatch = matchLanguageSelection(message);
   if (langMatch) {
@@ -433,62 +490,14 @@ export async function processInboundBotReply(input: {
     return { category: langMatch.category, handled: false, reason: "missing_account_id" };
   }
 
-  // 1. DNC Opt-Out Handling
-  if (category === "DNC") {
-    await db.$transaction([
-      db.whatsAppLead.updateMany({
-        where: { phone, deletedAt: null },
-        data: { status: WhatsAppLeadStatus.DO_NOT_CONTACT },
-      }),
-      db.callLead.update({
-        where: { id: callLeadId },
-        data: { status: "CLOSED" },
-      }),
-      db.callActivity.create({
-        data: {
-          leadId: callLeadId,
-          actionType: "NOTE_ADDED",
-          description: `Customer opted out via WhatsApp keyword ("${message.slice(0, 50)}")`,
-        },
-      }),
-    ]);
-
-    if (accountId) {
-      await queueWhatsAppMessage({
-        accountId,
-        phone,
-        displayName,
-        message: BOT_TEMPLATES.DNC,
-        callLeadId,
-        source: "bot_dnc_confirm",
-        allowFollowUp: true,
-        urgent: true,
-      }).catch(() => {});
-    }
-
-    return { category: "DNC", handled: true, replyText: BOT_TEMPLATES.DNC };
-  }
-
-  // Cooldown check: Has the bot already replied to this phone for this category in the last 12 hours?
-  const twelveHoursAgo = new Date(Date.now() - 12 * 60 * 60 * 1000);
-  const recentBotActivity = await db.callActivity.findFirst({
-    where: {
-      leadId: callLeadId,
-      actionType: "NOTE_ADDED",
-      description: { startsWith: `[Bot Auto-Reply: ${category}]` },
-      createdAt: { gte: twelveHoursAgo },
-    },
+  // 2. One-time preferred-language "fill form & our team will contact you" reply, then STOP bot.
+  const callLeadRecord = await db.callLead.findUnique({
+    where: { id: callLeadId },
+    select: { language: true },
   });
+  const preferredLang = detectCustomerLanguage(message, callLeadRecord?.language);
+  const template = DOUBT_FORM_CALLBACK_TEMPLATES[preferredLang];
 
-  if (recentBotActivity) {
-    return {
-      category,
-      handled: false,
-      reason: `cooldown_active_for_${category.toLowerCase()}`,
-    };
-  }
-
-  // 2. Urgent Call Request Handling
   if (category === "URGENT_CALL") {
     await db.$transaction([
       db.callLead.update({
@@ -503,7 +512,7 @@ export async function processInboundBotReply(input: {
         data: {
           leadId: callLeadId,
           actionType: "NOTE_ADDED",
-          description: `[Bot Auto-Reply: URGENT_CALL] Customer requested urgent callback via WhatsApp. Tagged as HIGH PRIORITY.`,
+          description: "[Bot Handled - Stopped]",
         },
       }),
     ]);
@@ -512,27 +521,12 @@ export async function processInboundBotReply(input: {
       data: {
         leadId: callLeadId,
         actionType: "NOTE_ADDED",
-        description: `[Bot Auto-Reply: ${category}] Customer inquired about ${category.toLowerCase()}`,
+        description: "[Bot Handled - Stopped]",
       },
     });
   }
 
-  // Queue automated bot reply
   if (accountId) {
-    let template: string | undefined;
-    if (category === "DOUBT_CALLBACK") {
-      const callLeadRecord = await db.callLead.findUnique({
-        where: { id: callLeadId },
-        select: { language: true },
-      });
-      const detectedLang = detectCustomerLanguage(message, callLeadRecord?.language);
-      template = DOUBT_FORM_CALLBACK_TEMPLATES[detectedLang];
-    } else {
-      template = BOT_TEMPLATES[category as keyof typeof BOT_TEMPLATES];
-    }
-    if (!template) {
-      return { category, handled: false, reason: "no_template" };
-    }
     await queueWhatsAppMessage({
       accountId,
       phone,
