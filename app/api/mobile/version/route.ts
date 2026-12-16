@@ -5,11 +5,11 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   return NextResponse.json({
     ok: true,
-    latestVersion: "3.4",
-    versionCode: 9,
+    latestVersion: "3.5",
+    versionCode: 10,
     downloadUrl: "https://crm.planle.com/downloads/makt-tracker.apk",
     changelog:
-      "Planle CRM v3.4: Incoming Call 'Swipe to AI Voice Agent' floating popup (Vobiz callback handoff) + 'Ignore Saved Contacts (Mom/Dad)' toggle.",
+      "Planle CRM v3.5: Improved 'Swipe / Tap to AI Voice Agent' call popup with bright thumb + 1-tap button, main-screen overlay permission prompt & Test Popup button.",
     mandatory: false,
   });
 }
