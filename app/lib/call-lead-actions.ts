@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "./db";
 import { requireRole, requireUser } from "./session";
-import { requireOrgUser } from "./org-session";
+import { requireOrgRole, requireOrgUser } from "./org-session";
 import type { CallLeadStatus } from "@prisma/client";
 import { LeadSource } from "./prisma-enums";
 import { autoQueueWhatsAppForCaller } from "./whatsapp-auto-queue";
@@ -261,6 +261,39 @@ export async function renameCompanyPhoneAction(phoneId: string, label: string) {
   } catch (error) {
     console.error("Error renaming company phone:", error);
     return { error: getErrorMessage(error, "Failed to rename phone.") };
+  }
+}
+
+export async function deleteCompanyPhoneAction(phoneId: string) {
+  try {
+    const { org } = await requireOrgRole("ADMIN");
+    const cleanId = phoneId.trim();
+    if (!cleanId) {
+      return { error: "Phone ID is required." };
+    }
+
+    const phone = await db.companyPhone.findFirst({
+      where: { id: cleanId, organizationId: org.id },
+      select: { id: true },
+    });
+    if (!phone) {
+      return { error: "Company phone not found in your organization." };
+    }
+
+    await db.$transaction(async (tx) => {
+      await tx.callEvent.deleteMany({ where: { companyPhoneId: cleanId } });
+      await tx.callSession.deleteMany({ where: { companyPhoneId: cleanId } });
+      await tx.companyPhone.delete({ where: { id: cleanId } });
+    });
+
+    revalidatePath("/admin/calls/phones");
+    revalidatePath("/admin/calls");
+    revalidatePath("/admin/whatsapp");
+    revalidatePath("/super-admin");
+    return { success: true };
+  } catch (error) {
+    console.error("Error deleting company phone:", error);
+    return { error: getErrorMessage(error, "Failed to delete company phone.") };
   }
 }
 

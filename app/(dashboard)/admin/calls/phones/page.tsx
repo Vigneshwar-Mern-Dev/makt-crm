@@ -1,4 +1,6 @@
 import { db } from "@/app/lib/db";
+import { requireOrgRole } from "@/app/lib/org-session";
+import { DeletePhoneButton } from "./delete-phone-button";
 import { EnrollPhoneModal } from "./enroll-phone-modal";
 import { RenamePhoneInline } from "./rename-phone-inline";
 import {
@@ -55,7 +57,9 @@ function getBrokenPermissions(permissionStatus: unknown) {
 }
 
 export default async function AdminCompanyPhonesPage() {
+  const { org } = await requireOrgRole("ADMIN");
   const phones = await db.companyPhone.findMany({
+    where: { organizationId: org.id },
     include: { _count: { select: { events: true, sessions: true } } },
     orderBy: { updatedAt: "desc" },
   });
@@ -97,7 +101,10 @@ export default async function AdminCompanyPhonesPage() {
                   <RenamePhoneInline currentLabel={phone.label} phoneId={phone.id} />
                   <p className="mt-1 text-sm font-bold text-cyan-200">{phone.phoneNumber}</p>
                 </div>
-                <StatusBadge tone={phone.health.tone}>{phone.health.label}</StatusBadge>
+                <div className="flex items-center gap-2">
+                  <DeletePhoneButton phoneId={phone.id} phoneLabel={phone.label} />
+                  <StatusBadge tone={phone.health.tone}>{phone.health.label}</StatusBadge>
+                </div>
               </div>
               <p className="mt-3 text-xs text-slate-400">{phone.health.detail}</p>
               <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg border border-white/5 bg-white/[0.025] p-3 text-xs sm:grid-cols-3">
