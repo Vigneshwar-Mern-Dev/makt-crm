@@ -34,6 +34,14 @@ function formatIstDateTime(value: string) {
   return `${dd} ${mon}, ${String(h).padStart(2, "0")}:${min} ${ampm}`;
 }
 
+function formatDuration(seconds?: number | null): string {
+  if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return "--";
+  const s = Math.round(seconds);
+  const mins = Math.floor(s / 60);
+  const rem = s % 60;
+  return mins > 0 ? `${mins}m ${rem}s` : `${rem}s`;
+}
+
 type GroupedVoiceContact = {
   key: string;
   phone: string;
@@ -364,6 +372,7 @@ export function VoiceAgentClient({
                 <th className="border-b border-white/10 py-2.5">Latest ID</th>
                 <th className="border-b border-white/10 py-2.5">Phone / Attempts</th>
                 <th className="border-b border-white/10 py-2.5">Latest Status</th>
+                <th className="border-b border-white/10 py-2.5">Duration</th>
                 <th className="border-b border-white/10 py-2.5">Captured Name / Place</th>
                 <th className="border-b border-white/10 py-2.5">Property</th>
                 <th className="border-b border-white/10 py-2.5 text-right">Last Called</th>
@@ -391,6 +400,9 @@ export function VoiceAgentClient({
                           {g.latest.call_direction} · {g.latest.call_status}
                         </span>
                       </td>
+                      <td className="py-2.5 font-mono text-slate-300">
+                        {formatDuration(g.latest.duration_seconds)}
+                      </td>
                       <td className="py-2.5 text-slate-300">
                         {g.bestName || "--"}
                         {g.bestPlace ? ` · ${g.bestPlace}` : ""}
@@ -414,7 +426,7 @@ export function VoiceAgentClient({
                     </tr>
                     {isExpanded && (
                       <tr>
-                        <td colSpan={7} className="bg-black/40 p-4">
+                        <td colSpan={8} className="bg-black/40 p-4">
                           <div className="grid gap-4 md:grid-cols-3">
                             <div className="rounded-xl border border-white/10 bg-[#0b0f17] p-3.5">
                               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -455,26 +467,41 @@ export function VoiceAgentClient({
                               </div>
                               <div className="mt-2.5 divide-y divide-white/[0.06]">
                                 {g.calls.map((c) => (
-                                  <div
-                                    key={c.unique_id}
-                                    className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs"
-                                  >
-                                    <div className="flex flex-wrap items-center gap-2">
-                                      <span className="font-mono text-[11px] text-cyan-300">{c.unique_id}</span>
-                                      <span
-                                        className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${statusPillTone(c.call_status)}`}
-                                      >
-                                        {c.call_direction} · {c.call_status}
-                                      </span>
-                                      <span className="text-slate-300">
-                                        {c.customer_name || "--"}
-                                        {c.customer_place ? ` · ${c.customer_place}` : ""}
-                                        {c.property ? ` · ${c.property.toUpperCase()}` : ""}
+                                  <div key={c.unique_id} className="space-y-1.5 py-2.5 text-xs">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <span className="font-mono text-[11px] text-cyan-300">{c.unique_id}</span>
+                                        <span
+                                          className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${statusPillTone(c.call_status)}`}
+                                        >
+                                          {c.call_direction} · {c.call_status}
+                                        </span>
+                                        <span className="font-mono text-[11px] text-slate-400">
+                                          {formatDuration(c.duration_seconds)}
+                                        </span>
+                                        <span className="text-slate-300">
+                                          {c.customer_name || "--"}
+                                          {c.customer_place ? ` · ${c.customer_place}` : ""}
+                                          {c.property ? ` · ${c.property.toUpperCase()}` : ""}
+                                        </span>
+                                      </div>
+                                      <span suppressHydrationWarning className="text-[11px] text-slate-400">
+                                        {formatIstDateTime(c.called_at)}
                                       </span>
                                     </div>
-                                    <span suppressHydrationWarning className="text-[11px] text-slate-400">
-                                      {formatIstDateTime(c.called_at)}
-                                    </span>
+                                    {(c.summary || c.transcript) && (
+                                      <div className="rounded-lg border border-white/10 bg-black/40 p-2.5 text-[11px] leading-relaxed text-slate-300 whitespace-pre-wrap">
+                                        {c.summary || c.transcript}
+                                      </div>
+                                    )}
+                                    {c.recording_url && (
+                                      <audio
+                                        controls
+                                        preload="none"
+                                        src={c.recording_url}
+                                        className="h-8 w-full max-w-md"
+                                      />
+                                    )}
                                   </div>
                                 ))}
                               </div>
@@ -488,7 +515,7 @@ export function VoiceAgentClient({
               })}
               {groupedResults.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-6 text-center text-slate-500">
+                  <td colSpan={8} className="py-6 text-center text-slate-500">
                     No Vobiz call results recorded yet.
                   </td>
                 </tr>

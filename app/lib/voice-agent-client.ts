@@ -30,6 +30,10 @@ export type VoiceAgentCallResult = {
   customer_place: string | null;
   property: string | null;
   called_at: string;
+  duration_seconds?: number | null;
+  transcript?: string | null;
+  summary?: string | null;
+  recording_url?: string | null;
 };
 
 export type VoiceAgentSnapshot = {
