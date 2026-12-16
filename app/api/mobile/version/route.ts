@@ -5,11 +5,11 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   return NextResponse.json({
     ok: true,
-    latestVersion: "3.7",
-    versionCode: 12,
+    latestVersion: "3.8",
+    versionCode: 13,
     downloadUrl: "https://crm.planle.com/downloads/makt-tracker.apk",
     changelog:
-      "Planle CRM v3.7: Added a 4-second carrier teardown delay after cutting the incoming call so Vobiz AI outbound calls don't hit 'outbound · busy'.",
+      "Planle CRM v3.8: Wait 20 seconds after cutting the incoming call before Vobiz AI Voice Agent calls the customer back.",
     mandatory: false,
   });
 }
