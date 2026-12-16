@@ -365,9 +365,9 @@ export function VoiceAgentClient({
           )}
         </div>
 
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-4 max-h-[540px] overflow-auto">
           <table className="w-full min-w-[760px] text-left text-xs">
-            <thead className="uppercase tracking-[0.12em] text-slate-500">
+            <thead className="sticky top-0 z-10 bg-[#0b0f17] uppercase tracking-[0.12em] text-slate-500">
               <tr>
                 <th className="border-b border-white/10 py-2.5">Latest ID</th>
                 <th className="border-b border-white/10 py-2.5">Phone / Attempts</th>
@@ -465,7 +465,7 @@ export function VoiceAgentClient({
                                 </p>
                                 <span className="text-[10px] text-slate-400">{g.calls.length} total</span>
                               </div>
-                              <div className="mt-2.5 divide-y divide-white/[0.06]">
+                              <div className="mt-2.5 max-h-60 divide-y divide-white/[0.06] overflow-y-auto pr-1">
                                 {g.calls.map((c) => (
                                   <div key={c.unique_id} className="space-y-1.5 py-2.5 text-xs">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
