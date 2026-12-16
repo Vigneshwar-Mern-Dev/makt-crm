@@ -5,11 +5,11 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   return NextResponse.json({
     ok: true,
-    latestVersion: "3.8",
-    versionCode: 13,
+    latestVersion: "3.9",
+    versionCode: 14,
     downloadUrl: "https://crm.planle.com/downloads/makt-tracker.apk",
     changelog:
-      "Planle CRM v3.8: Wait 20 seconds after cutting the incoming call before Vobiz AI Voice Agent calls the customer back.",
+      "Planle CRM v3.9: Removed hardcoded default company phone number so each device auto-detects its own SIM number.",
     mandatory: false,
   });
 }
