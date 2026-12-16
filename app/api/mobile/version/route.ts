@@ -5,11 +5,11 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   return NextResponse.json({
     ok: true,
-    latestVersion: "3.6",
-    versionCode: 11,
+    latestVersion: "3.7",
+    versionCode: 12,
     downloadUrl: "https://crm.planle.com/downloads/makt-tracker.apk",
     changelog:
-      "Planle CRM v3.6: Added main-screen 'Allow Call Control' permission prompt & call-cut retry so swiping to AI Voice Agent cleanly ends the incoming ringing call.",
+      "Planle CRM v3.7: Added a 4-second carrier teardown delay after cutting the incoming call so Vobiz AI outbound calls don't hit 'outbound · busy'.",
     mandatory: false,
   });
 }
