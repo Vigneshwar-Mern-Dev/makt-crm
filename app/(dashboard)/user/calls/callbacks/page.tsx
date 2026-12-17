@@ -1,10 +1,10 @@
 import { db } from "@/app/lib/db";
 import { expireStaleRingingCalls } from "@/app/lib/call-session-maintenance";
-import { requireRole } from "@/app/lib/session";
+import { requireOrgUser } from "@/app/lib/org-session";
 import { UserCallbacksPageClient } from "./callbacks-page";
 
 export default async function UserCallbacksPage() {
-  const user = await requireRole("USER");
+  const { user, org } = await requireOrgUser();
   await expireStaleRingingCalls();
   const actionableStatuses = ["NEW", "CONTACTED", "FOLLOW_UP", "INTERESTED", "NO_RESPONSE"] as const;
 
@@ -31,8 +31,11 @@ export default async function UserCallbacksPage() {
   const [activeCalls, openLeads, calls] = await Promise.all([
     db.callSession.findMany({
       where: {
+        organizationId: org.id,
         status: { in: ["RINGING", "ANSWERED"] },
         endedAt: null,
+        deletedAt: null,
+        isArchived: false,
         OR: [
           { assignedToId: user.id },
           { lead: { assignedToId: user.id } },
@@ -48,6 +51,9 @@ export default async function UserCallbacksPage() {
     }),
     db.callLead.findMany({
       where: {
+        organizationId: org.id,
+        deletedAt: null,
+        isArchived: false,
         OR: [{ assignedToId: null }, { assignedToId: user.id }],
         phone: { not: { startsWith: "UNKNOWN-" } },
         status: { in: [...actionableStatuses] },
@@ -58,8 +64,14 @@ export default async function UserCallbacksPage() {
     }),
     db.callSession.findMany({
       where: {
+        organizationId: org.id,
         status: "MISSED",
+        deletedAt: null,
+        isArchived: false,
         lead: {
+          organizationId: org.id,
+          deletedAt: null,
+          isArchived: false,
           OR: [{ assignedToId: null }, { assignedToId: user.id }],
           status: { notIn: ["CONVERTED", "CLOSED", "NOT_INTERESTED"] },
         },

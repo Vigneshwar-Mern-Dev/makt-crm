@@ -5,6 +5,14 @@ import { redirect } from "next/navigation";
 import { db } from "./db";
 import { readSession } from "./session";
 
+class OrgApiAuthError extends Error {
+  statusCode: number;
+  constructor(message: string, statusCode: number) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
+
 /**
  * Organization-aware session context.
  *
@@ -34,12 +42,12 @@ export type OrgContext = {
  * OrgContext. Redirects to /login if no session, to /create-org if the
  * user has no organization.
  */
-export async function requireOrgUser(): Promise<OrgContext> {
+async function resolveOrgUser(): Promise<
+  | { ok: true; ctx: OrgContext }
+  | { ok: false; reason: "unauthenticated" | "no_org" }
+> {
   const session = await readSession();
-
-  if (!session) {
-    redirect("/login");
-  }
+  if (!session) return { ok: false, reason: "unauthenticated" };
 
   const user = await db.user.findFirst({
     where: { id: session.userId, isActive: true },
@@ -54,15 +62,13 @@ export async function requireOrgUser(): Promise<OrgContext> {
   });
 
   if (!user || user.sessionVersion !== session.sessionVersion) {
-    redirect("/login");
+    return { ok: false, reason: "unauthenticated" };
   }
 
-  // User exists but hasn't joined or created an org yet
   if (!user.organizationId) {
-    redirect("/create-org");
+    return { ok: false, reason: "no_org" };
   }
 
-  // Fetch membership + org in one query
   const membership = await db.orgMember.findFirst({
     where: {
       userId: user.id,
@@ -80,21 +86,49 @@ export async function requireOrgUser(): Promise<OrgContext> {
   });
 
   if (!membership) {
-    // User has an organizationId but no OrgMember row — data inconsistency.
-    // Send them to create-org so they can re-establish membership.
-    redirect("/create-org");
+    return { ok: false, reason: "no_org" };
   }
 
   return {
-    user: {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      isSuperAdmin: user.isSuperAdmin,
+    ok: true,
+    ctx: {
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        isSuperAdmin: user.isSuperAdmin,
+      },
+      org: membership.organization,
+      orgRole: membership.role,
     },
-    org: membership.organization,
-    orgRole: membership.role,
   };
+}
+
+export async function requireOrgUser(): Promise<OrgContext> {
+  const resolved = await resolveOrgUser();
+  if (!resolved.ok) {
+    redirect(resolved.reason === "no_org" ? "/create-org" : "/login");
+  }
+  return resolved.ctx;
+}
+
+export async function requireOrgApiUser(): Promise<OrgContext> {
+  const resolved = await resolveOrgUser();
+  if (!resolved.ok) {
+    throw new OrgApiAuthError(
+      resolved.reason === "no_org" ? "Organization setup required." : "Authentication required.",
+      resolved.reason === "no_org" ? 403 : 401,
+    );
+  }
+  return resolved.ctx;
+}
+
+export async function requireOrgApiRole(minimumRole: OrgRole): Promise<OrgContext> {
+  const ctx = await requireOrgApiUser();
+  if (ROLE_HIERARCHY[ctx.orgRole] < ROLE_HIERARCHY[minimumRole]) {
+    throw new OrgApiAuthError("Forbidden: insufficient organization role.", 403);
+  }
+  return ctx;
 }
 
 /**

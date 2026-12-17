@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import type { Prisma } from "@prisma/client";
 import { db } from "@/app/lib/db";
+import { requireOrgRole } from "@/app/lib/org-session";
 import { CallLeadStatus, WhatsAppLeadStatus } from "@/app/lib/prisma-enums";
 import { ClientProcessingClient } from "./client-processing-client";
 import {
@@ -29,6 +30,7 @@ const visiblePhoneFilter: Prisma.StringFilter<"CallLead"> = {
 };
 
 export default async function AdminClientProcessingPage({ searchParams }: PageProps) {
+  const { org } = await requireOrgRole("ADMIN");
   const params = await searchParams;
   const page = Math.max(1, parseInt(params.page ?? "1", 10));
   const q = params.q ?? "";
@@ -43,6 +45,7 @@ export default async function AdminClientProcessingPage({ searchParams }: PagePr
 
   // Build CallLead filtering criteria
   const callLeadWhere: Prisma.CallLeadWhereInput = {
+    organizationId: org.id,
     phone: visiblePhoneFilter,
     deletedAt: null,
     isArchived: false,
@@ -67,19 +70,20 @@ export default async function AdminClientProcessingPage({ searchParams }: PagePr
   if (waStatus !== "ALL") {
     if (waStatus === "NOT_QUEUED") {
       const allWaLeads = await db.whatsAppLead.findMany({
-        where: { deletedAt: null, isArchived: false },
+        where: { organizationId: org.id, deletedAt: null, isArchived: false },
         select: { phone: true },
       });
       callLeadWhere.phone = { ...visiblePhoneFilter, notIn: allWaLeads.map((wl) => wl.phone) };
     } else if (waStatus === "QUEUED") {
       const activeQueueItems = await db.whatsAppQueueItem.findMany({
-        where: { status: { in: ["QUEUED", "SENDING"] }, deletedAt: null, isArchived: false },
+        where: { organizationId: org.id, status: { in: ["QUEUED", "SENDING"] }, deletedAt: null, isArchived: false },
         select: { phone: true },
       });
       callLeadWhere.phone = { ...visiblePhoneFilter, in: activeQueueItems.map((item) => item.phone) };
     } else if (waStatus === "SENT") {
       const sentQueueItems = await db.whatsAppQueueItem.findMany({
         where: {
+          organizationId: org.id,
           status: { in: [...COMPLETED_WHATSAPP_QUEUE_STATUSES] },
           deletedAt: null,
           isArchived: false,
@@ -90,6 +94,7 @@ export default async function AdminClientProcessingPage({ searchParams }: PagePr
     } else if (waStatus === "FAILED") {
       const failedPhones = await db.whatsAppLead.findMany({
         where: {
+          organizationId: org.id,
           deletedAt: null,
           isArchived: false,
           OR: [
@@ -103,6 +108,7 @@ export default async function AdminClientProcessingPage({ searchParams }: PagePr
     } else if (waStatus === "REPLIED") {
       const repliedPhones = await db.whatsAppLead.findMany({
         where: {
+          organizationId: org.id,
           deletedAt: null,
           isArchived: false,
           OR: [{ status: WhatsAppLeadStatus.REPLIED }, { lastReplyAt: { not: null } }],
@@ -112,7 +118,7 @@ export default async function AdminClientProcessingPage({ searchParams }: PagePr
       callLeadWhere.phone = { ...visiblePhoneFilter, in: repliedPhones.map((lead) => lead.phone) };
     } else {
       const matchingWaLeads = await db.whatsAppLead.findMany({
-        where: { status: waStatus as WhatsAppLeadStatus, deletedAt: null, isArchived: false },
+        where: { organizationId: org.id, status: waStatus as WhatsAppLeadStatus, deletedAt: null, isArchived: false },
         select: { phone: true },
       });
       callLeadWhere.phone = { ...visiblePhoneFilter, in: matchingWaLeads.map((wl) => wl.phone) };
@@ -145,12 +151,13 @@ export default async function AdminClientProcessingPage({ searchParams }: PagePr
     db.callLead.count({ where: callLeadWhere }),
     // Fetch ALL queued WA leads (for accurate queue position)
     db.whatsAppQueueItem.findMany({
-      where: { status: { in: ["QUEUED", "SENDING"] }, deletedAt: null, isArchived: false },
+      where: { organizationId: org.id, status: { in: ["QUEUED", "SENDING"] }, deletedAt: null, isArchived: false },
       orderBy: [{ sendAfterAt: "asc" }, { queuedAt: "asc" }, { id: "asc" }],
       select: { id: true, accountId: true, phone: true, status: true, queuedAt: true, sendAfterAt: true },
     }),
     // Get per-account dispatch settings and health.
     db.whatsAppAccount.findMany({
+      where: { organizationId: org.id },
       orderBy: { createdAt: "asc" },
       select: {
         id: true,
@@ -170,33 +177,34 @@ export default async function AdminClientProcessingPage({ searchParams }: PagePr
       },
     }),
     db.whatsAppQueueItem.findMany({
-      where: { sentAt: { gte: sentHistoryStart }, deletedAt: null },
+      where: { organizationId: org.id, sentAt: { gte: sentHistoryStart }, deletedAt: null },
       select: { accountId: true, sentAt: true },
     }),
     // Get active agents
     db.user.findMany({
-      where: { role: "USER", isActive: true },
+      where: { organizationId: org.id, role: "USER", isActive: true },
       select: { id: true, username: true, email: true, department: true },
       orderBy: { username: "asc" },
     }),
     // Stats
-    db.callLead.count({ where: { phone: { not: { startsWith: "UNKNOWN-" } }, deletedAt: null, isArchived: false } }),
-    db.whatsAppQueueItem.count({ where: { status: { in: ["QUEUED", "SENDING"] }, deletedAt: null, isArchived: false } }),
+    db.callLead.count({ where: { organizationId: org.id, phone: { not: { startsWith: "UNKNOWN-" } }, deletedAt: null, isArchived: false } }),
+    db.whatsAppQueueItem.count({ where: { organizationId: org.id, status: { in: ["QUEUED", "SENDING"] }, deletedAt: null, isArchived: false } }),
     db.whatsAppQueueItem.count({
       where: {
+        organizationId: org.id,
         status: { in: [...COMPLETED_WHATSAPP_QUEUE_STATUSES] },
         deletedAt: null,
         isArchived: false,
       },
     }),
-    db.whatsAppLead.count({ where: { OR: [{ status: WhatsAppLeadStatus.REPLIED }, { lastReplyAt: { not: null } }], deletedAt: null, isArchived: false } }),
-    db.whatsAppLead.count({ where: { OR: [{ status: WhatsAppLeadStatus.FAILED }, { queueItems: { some: { status: "FAILED", deletedAt: null, isArchived: false } } }], deletedAt: null, isArchived: false } }),
+    db.whatsAppLead.count({ where: { organizationId: org.id, OR: [{ status: WhatsAppLeadStatus.REPLIED }, { lastReplyAt: { not: null } }], deletedAt: null, isArchived: false } }),
+    db.whatsAppLead.count({ where: { organizationId: org.id, OR: [{ status: WhatsAppLeadStatus.FAILED }, { queueItems: { some: { status: "FAILED", deletedAt: null, isArchived: false } } }], deletedAt: null, isArchived: false } }),
   ]);
 
   // Fetch WhatsAppLead records for the retrieved CallLeads
   const leadPhones = callLeads.map((cl) => cl.phone);
   const waLeads = await db.whatsAppLead.findMany({
-    where: { phone: { in: leadPhones }, deletedAt: null, isArchived: false },
+    where: { organizationId: org.id, phone: { in: leadPhones }, deletedAt: null, isArchived: false },
     select: {
       id: true,
       phone: true,

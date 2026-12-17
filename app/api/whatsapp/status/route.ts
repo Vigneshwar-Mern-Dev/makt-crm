@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/app/lib/db";
-import { requireApiRole, hasValidBridgeToken } from "@/app/lib/api-auth";
+import { hasValidBridgeToken } from "@/app/lib/api-auth";
+import { requireOrgApiRole } from "@/app/lib/org-session";
 import { withApiErrorHandling } from "@/app/lib/api-errors";
 
 export const dynamic = "force-dynamic";
@@ -13,8 +14,10 @@ export async function GET(request: Request): Promise<NextResponse> {
       ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? request.headers.get("x-real-ip"),
     },
     async () => {
+      let scopedOrgId: string | null = null;
       if (!hasValidBridgeToken(request)) {
-        await requireApiRole("ADMIN");
+        const ctx = await requireOrgApiRole("ADMIN");
+        scopedOrgId = ctx.org.id;
       }
 
       const url = new URL(request.url);
@@ -22,8 +25,11 @@ export async function GET(request: Request): Promise<NextResponse> {
 
       if (accountId) {
         // Return status for a specific account
-        const account = await db.whatsAppAccount.findUnique({
-          where: { id: accountId },
+        const account = await db.whatsAppAccount.findFirst({
+          where: {
+            id: accountId,
+            ...(scopedOrgId ? { organizationId: scopedOrgId } : {}),
+          },
           select: {
             id: true,
             label: true,
@@ -48,6 +54,7 @@ export async function GET(request: Request): Promise<NextResponse> {
 
       // Return all accounts
       const accounts = await db.whatsAppAccount.findMany({
+        where: scopedOrgId ? { organizationId: scopedOrgId } : undefined,
         orderBy: { createdAt: "asc" },
         select: {
           id: true,

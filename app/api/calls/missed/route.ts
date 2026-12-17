@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { db } from "@/app/lib/db";
 import { expireStaleRingingCalls } from "@/app/lib/call-session-maintenance";
-import { requireRole } from "@/app/lib/session";
+import { requireOrgApiRole } from "@/app/lib/org-session";
 
 export async function GET() {
-  await requireRole("ADMIN");
+  const { org } = await requireOrgApiRole("ADMIN");
   await expireStaleRingingCalls();
 
   const calls = await db.callSession.findMany({
     where: {
+      organizationId: org.id,
       status: "MISSED",
       deletedAt: null,
       isArchived: false,

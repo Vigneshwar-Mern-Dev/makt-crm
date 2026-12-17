@@ -500,22 +500,44 @@ export async function acceptInvitationAction(token: string) {
     return { error: "This invitation is invalid or has expired." };
   }
 
-  const user = await db.user.findUnique({
-    where: { id: session.userId },
+  const user = await db.user.findFirst({
+    where: { id: session.userId, isActive: true },
   });
 
-  if (!user) {
+  if (!user || user.sessionVersion !== session.sessionVersion) {
     redirect("/login");
   }
 
-  if (user.organizationId && user.organizationId !== invitation.organizationId) {
+  if (user.email.toLowerCase() !== invitation.email.toLowerCase()) {
     return {
-      error: "You are already a member of another organization. You must leave your current organization first.",
+      error: `This invitation was sent to ${invitation.email}. Please sign in with that email address.`,
+    };
+  }
+
+  if (user.organizationId) {
+    return {
+      error: "You are already a member of an organization.",
     };
   }
 
   try {
     await db.$transaction(async (tx) => {
+      // Atomically claim the PENDING invitation first to prevent concurrent double-accepts
+      const claimed = await tx.orgInvitation.updateMany({
+        where: {
+          id: invitation.id,
+          status: "PENDING",
+          expiresAt: { gt: new Date() },
+        },
+        data: {
+          status: "ACCEPTED",
+          acceptedAt: new Date(),
+        },
+      });
+      if (claimed.count !== 1) {
+        throw new Error("INVITATION_UNAVAILABLE");
+      }
+
       // Upsert membership
       await tx.orgMember.upsert({
         where: {
@@ -540,15 +562,6 @@ export async function acceptInvitationAction(token: string) {
         data: {
           organizationId: invitation.organizationId,
           role: invitation.role === "MEMBER" ? "USER" : "ADMIN",
-        },
-      });
-
-      // Mark invitation accepted
-      await tx.orgInvitation.update({
-        where: { id: invitation.id },
-        data: {
-          status: "ACCEPTED",
-          acceptedAt: new Date(),
         },
       });
     });

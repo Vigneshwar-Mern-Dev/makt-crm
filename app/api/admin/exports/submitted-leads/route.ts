@@ -1,5 +1,5 @@
 import { db } from "@/app/lib/db";
-import { getCurrentUser } from "@/app/lib/session";
+import { requireOrgApiRole } from "@/app/lib/org-session";
 import {
   buildSubmittedLeadsCsv,
   type SubmittedLeadExportRow,
@@ -12,14 +12,29 @@ function iso(value: Date | null | undefined) {
 }
 
 export async function GET() {
-  const user = await getCurrentUser();
-  if (!user) return Response.json({ error: "Authentication required." }, { status: 401 });
-  if (user.role !== "ADMIN") {
-    return Response.json({ error: "Administrator access required." }, { status: 403 });
+  let orgId: string;
+  try {
+    const ctx = await requireOrgApiRole("ADMIN");
+    orgId = ctx.org.id;
+  } catch (err) {
+    const status =
+      err && typeof err === "object" && "statusCode" in err && typeof err.statusCode === "number"
+        ? err.statusCode
+        : 401;
+    const message = err instanceof Error ? err.message : "Authentication required.";
+    return Response.json({ error: message }, { status });
   }
 
   const submissions = await db.formSubmission.findMany({
-    where: { status: "FORM_SUBMITTED", deletedAt: null },
+    where: {
+      status: "FORM_SUBMITTED",
+      deletedAt: null,
+      OR: [
+        { organizationId: orgId },
+        { organizationId: null, callLead: { organizationId: orgId } },
+        { organizationId: null, whatsappLead: { organizationId: orgId } },
+      ],
+    },
     orderBy: [{ submittedAt: "desc" }, { createdAt: "desc" }],
     select: {
       id: true, submittedAt: true, name: true, phone: true, city: true,

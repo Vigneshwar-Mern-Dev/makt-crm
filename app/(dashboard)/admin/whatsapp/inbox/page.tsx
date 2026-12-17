@@ -1,4 +1,5 @@
 import { db } from "@/app/lib/db";
+import { requireOrgRole } from "@/app/lib/org-session";
 import { WhatsAppLeadStatus } from "@/app/lib/prisma-enums";
 
 function formatDate(value: Date | null) {
@@ -17,8 +18,14 @@ function timeAgo(value: Date) {
 }
 
 export default async function WhatsAppInboxPage() {
+  const { org } = await requireOrgRole("ADMIN");
   const replies = await db.whatsAppLead.findMany({
-    where: { status: WhatsAppLeadStatus.REPLIED },
+    where: {
+      organizationId: org.id,
+      status: WhatsAppLeadStatus.REPLIED,
+      deletedAt: null,
+      isArchived: false,
+    },
     orderBy: { lastReplyAt: "desc" },
     take: 100,
     select: {

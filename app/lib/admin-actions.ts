@@ -3,7 +3,7 @@
 import { db } from "./db";
 import { hashPassword } from "./password";
 import { passwordPolicyError } from "./password-policy";
-import { createSession, requireRole } from "./session";
+import { createSession } from "./session";
 import { revalidatePath } from "next/cache";
 
 import { requireOrgRole } from "./org-session";
@@ -103,8 +103,16 @@ export async function adminCreateUserAction(data: CreateUserData) {
 
 export async function adminEditUserAction(data: EditUserData) {
   try {
-    // 1. Ensure caller is an authenticated ADMIN
-    const caller = await requireRole("ADMIN");
+    // 1. Ensure caller is an authenticated ADMIN in this organization
+    const { user: caller, org } = await requireOrgRole("ADMIN");
+
+    const target = await db.user.findFirst({
+      where: { id: data.id, organizationId: org.id },
+      select: { id: true },
+    });
+    if (!target) {
+      return { error: "User not found in your organization." };
+    }
 
     const username = data.username.trim().toLowerCase();
     const email = data.email.trim().toLowerCase();
@@ -152,11 +160,15 @@ export async function adminEditUserAction(data: EditUserData) {
       updateData.sessionVersion = { increment: 1 };
     }
 
-    // 4. Update database record
+    // 4. Update database record & org membership role
     const updatedUser = await db.user.update({
       where: { id: data.id },
       data: updateData,
       select: { id: true, role: true, sessionVersion: true },
+    });
+    await db.orgMember.updateMany({
+      where: { userId: data.id, organizationId: org.id, role: { not: "OWNER" } },
+      data: { role: data.role === "ADMIN" ? "ADMIN" : "MEMBER" },
     });
 
     if (data.password && caller.id === data.id) {
@@ -175,8 +187,8 @@ export async function adminEditUserAction(data: EditUserData) {
 
 export async function adminDeleteUserAction(userId: string) {
   try {
-    // 1. Ensure caller is an authenticated ADMIN
-    const caller = await requireRole("ADMIN");
+    // 1. Ensure caller is an authenticated ADMIN in this organization
+    const { user: caller, org } = await requireOrgRole("ADMIN");
 
     const isSelf = caller.id === userId;
 
@@ -184,17 +196,17 @@ export async function adminDeleteUserAction(userId: string) {
       return { error: "You cannot delete your own admin account while signed in." };
     }
 
-    const target = await db.user.findUnique({
-      where: { id: userId },
+    const target = await db.user.findFirst({
+      where: { id: userId, organizationId: org.id },
       select: { role: true, isActive: true },
     });
 
     if (!target) {
-      return { error: "User not found." };
+      return { error: "User not found in your organization." };
     }
 
     if (target.role === "ADMIN") {
-      const adminCount = await db.user.count({ where: { role: "ADMIN", isActive: true } });
+      const adminCount = await db.user.count({ where: { organizationId: org.id, role: "ADMIN", isActive: true } });
 
       if (adminCount <= 1) {
         return { error: "You cannot delete the last admin account." };
@@ -229,15 +241,15 @@ export async function adminDeleteUserAction(userId: string) {
 
 export async function adminRestoreUserAction(userId: string) {
   try {
-    await requireRole("ADMIN");
+    const { org } = await requireOrgRole("ADMIN");
 
-    const target = await db.user.findUnique({
-      where: { id: userId },
+    const target = await db.user.findFirst({
+      where: { id: userId, organizationId: org.id },
       select: { id: true },
     });
 
     if (!target) {
-      return { error: "User not found." };
+      return { error: "User not found in your organization." };
     }
 
     await db.user.update({

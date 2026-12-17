@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import type { Prisma } from "@prisma/client";
 import { db } from "@/app/lib/db";
+import { requireOrgRole } from "@/app/lib/org-session";
 import { WhatsAppLeadStatus } from "@/app/lib/prisma-enums";
 import { getPublicCrmFormUrl, getPublicCrmUrl } from "@/app/lib/public-crm-url";
 import { evaluateWhatsAppRetry } from "@/app/lib/whatsapp-retry";
@@ -90,6 +91,7 @@ function tabCounts(leads: ClassifiableLead[]) {
 }
 
 export default async function AdminWhatsAppLeadsPage({ searchParams }: PageProps) {
+  const { org } = await requireOrgRole("ADMIN");
   const params = await searchParams;
   const page = Math.max(1, parseInt(params.page ?? "1", 10));
   const q = params.q ?? "";
@@ -122,7 +124,11 @@ export default async function AdminWhatsAppLeadsPage({ searchParams }: PageProps
       }
     : {};
 
-  const baseLeadWhere: Prisma.WhatsAppLeadWhereInput = { deletedAt: null, isArchived: false };
+  const baseLeadWhere: Prisma.WhatsAppLeadWhereInput = {
+    organizationId: org.id,
+    deletedAt: null,
+    isArchived: false,
+  };
   const visibleLeadSelect = {
     id: true,
     phone: true,
@@ -153,6 +159,7 @@ export default async function AdminWhatsAppLeadsPage({ searchParams }: PageProps
     }),
     db.callLead.findMany({
       where: {
+        organizationId: org.id,
         sessions: { some: { callDirection: "INCOMING" } },
         phone: { not: { startsWith: "UNKNOWN-" } },
         createdAt: { gte: sevenDaysAgo },
@@ -178,7 +185,12 @@ export default async function AdminWhatsAppLeadsPage({ searchParams }: PageProps
       },
     }),
     db.whatsAppQueueItem.findMany({
-      where: { status: { in: [...ACTIVE_QUEUE_STATUSES] }, deletedAt: null, isArchived: false },
+      where: {
+        organizationId: org.id,
+        status: { in: [...ACTIVE_QUEUE_STATUSES] },
+        deletedAt: null,
+        isArchived: false,
+      },
       orderBy: [{ sendAfterAt: "asc" }, { queuedAt: "asc" }, { id: "asc" }],
       select: {
         id: true,
@@ -191,6 +203,7 @@ export default async function AdminWhatsAppLeadsPage({ searchParams }: PageProps
       },
     }),
     db.whatsAppAccount.findMany({
+      where: { organizationId: org.id },
       orderBy: { createdAt: "asc" },
       select: {
         id: true,
@@ -211,7 +224,7 @@ export default async function AdminWhatsAppLeadsPage({ searchParams }: PageProps
       },
     }),
     db.whatsAppQueueItem.findMany({
-      where: { sentAt: { gte: sentHistoryStart }, deletedAt: null },
+      where: { organizationId: org.id, sentAt: { gte: sentHistoryStart }, deletedAt: null },
       select: { accountId: true, sentAt: true },
     }),
   ]);

@@ -172,6 +172,7 @@ async function resolveFormContext(rawToken: string) {
       displayName: true,
       formSubmittedAt: true,
       createdAt: true,
+      organizationId: true,
     },
   });
 
@@ -198,11 +199,11 @@ async function resolveFormContext(rawToken: string) {
   };
 }
 
-async function findOrCreateCallLead(phone: string, displayName: string) {
+async function findOrCreateCallLead(phone: string, displayName: string, organizationId?: string | null) {
   const normalizedPhone = normalizePhone(phone);
   const existing = await db.callLead.findUnique({
     where: { phone: normalizedPhone },
-    select: { id: true, deletedAt: true, isArchived: true },
+    select: { id: true, deletedAt: true, isArchived: true, organizationId: true },
   });
 
   if (existing) {
@@ -216,6 +217,7 @@ async function findOrCreateCallLead(phone: string, displayName: string) {
           archivedAt: null,
           archivedBy: null,
           ...(displayName ? { displayName } : {}),
+          ...(!existing.organizationId && organizationId ? { organizationId } : {}),
         },
         select: { id: true },
       });
@@ -228,6 +230,7 @@ async function findOrCreateCallLead(phone: string, displayName: string) {
     data: {
       phone: normalizedPhone,
       displayName: displayName || `Caller ${normalizedPhone.slice(-4)}`,
+      ...(organizationId ? { organizationId } : {}),
     },
     select: { id: true },
   });
@@ -466,9 +469,9 @@ export async function submitFormAction(token: string, formData: FormData) {
   const name = formData.get("name")?.toString().trim();
   const city = formData.get("city")?.toString().trim();
   const propertyType = formData.get("propertyType")?.toString().trim();
-  const mapsLocation = formData.get("mapsLocation")?.toString().trim();
+  const mapsLocation = formData.get("mapsLocation")?.toString().trim() ?? "";
 
-  if (!name || !city || !propertyType || !mapsLocation) {
+  if (!name || !city || !propertyType) {
     return { ok: false, error: "Please fill in all required fields" };
   }
   if (name.length > NAME_MAX_LENGTH || city.length > CITY_MAX_LENGTH) {
@@ -501,11 +504,16 @@ export async function submitFormAction(token: string, formData: FormData) {
     return { ok: true };
   }
 
+  const resolvedOrgId =
+    (context.whatsappLead && "organizationId" in context.whatsappLead
+      ? (context.whatsappLead as { organizationId?: string | null }).organizationId
+      : null) ?? null;
+
   const now = new Date();
   const callLead =
     context.callLeadId || existingSubmission?.callLeadId
       ? { id: context.callLeadId || existingSubmission?.callLeadId || "" }
-      : await findOrCreateCallLead(context.phone, name);
+      : await findOrCreateCallLead(context.phone, name, resolvedOrgId);
   const callLeadId = callLead.id;
 
   await db.$transaction([
@@ -515,6 +523,7 @@ export async function submitFormAction(token: string, formData: FormData) {
         whatsappLeadId: context.whatsappLead.id,
         queueItemId: context.queueItem?.id ?? null,
         callLeadId,
+        ...(resolvedOrgId ? { organizationId: resolvedOrgId } : {}),
         phone: context.phone,
         status: "FORM_SUBMITTED",
         openedAt: existingSubmission ? undefined : now,
@@ -536,6 +545,7 @@ export async function submitFormAction(token: string, formData: FormData) {
         whatsappLeadId: context.whatsappLead.id,
         queueItemId: context.queueItem?.id ?? null,
         callLeadId,
+        ...(resolvedOrgId ? { organizationId: resolvedOrgId } : {}),
         phone: context.phone,
         status: "FORM_SUBMITTED",
         openedAt: now,
@@ -624,11 +634,17 @@ export async function submitFormAction(token: string, formData: FormData) {
       await autoAssignCallLead(callLeadId, currentLead.organizationId).catch(() => {});
     }
 
-    // Auto-queue instant WhatsApp confirmation to customer
+    // Auto-queue instant WhatsApp confirmation to customer (scoped to org)
     const confirmationAccount =
       context.queueItem?.accountId ||
       (await db.whatsAppAccount.findFirst({
-        where: { autoReplyEnabled: true, status: "CONNECTED" },
+        where: {
+          autoReplyEnabled: true,
+          status: "CONNECTED",
+          ...(currentLead?.organizationId || resolvedOrgId
+            ? { organizationId: currentLead?.organizationId ?? resolvedOrgId ?? undefined }
+            : {}),
+        },
         select: { id: true },
       }))?.id;
 

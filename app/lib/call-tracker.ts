@@ -14,6 +14,7 @@ export type RegisterCompanyPhoneInput = {
   companyPhone: string;
   deviceId: string;
   label?: string;
+  organizationId?: string;
 };
 
 export type CallTrackerEventInput = {
@@ -126,9 +127,9 @@ export function validateRegistrationSecret(secret: unknown) {
 
 const PAIRING_CODE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
-export async function generateDevicePairingCode() {
+export async function generateDevicePairingCode(organizationId?: string) {
   const code = randomInt(100000, 1000000).toString();
-  const key = `pair-code:${code}`;
+  const key = organizationId ? `pair-code:${code}:${organizationId}` : `pair-code:${code}`;
   const now = new Date();
   const expiresAt = new Date(now.getTime() + PAIRING_CODE_TTL_MS);
 
@@ -161,25 +162,35 @@ export async function claimDevicePairingCode(input: {
   label?: string;
 }) {
   const cleanCode = input.pairCode.trim().replace(/\s+/g, "");
-  const key = `pair-code:${cleanCode}`;
   const now = new Date();
 
-  const bucket = await db.rateLimitBucket.findUnique({
-    where: { key },
+  const bucket = await db.rateLimitBucket.findFirst({
+    where: {
+      OR: [
+        { key: `pair-code:${cleanCode}` },
+        { key: { startsWith: `pair-code:${cleanCode}:` } },
+      ],
+    },
   });
 
   if (!bucket || !bucket.blockedUntil || bucket.blockedUntil <= now) {
     throw new Error("Invalid or expired pairing code. Please generate a new code on the CRM dashboard.");
   }
 
-  // Delete pairing code immediately so it cannot be reused
-  await db.rateLimitBucket.delete({ where: { key } }).catch(() => {});
+  const keyParts = bucket.key.split(":");
+  const organizationId = keyParts.length >= 3 && keyParts[2] ? keyParts[2] : undefined;
 
-  return registerCompanyPhone({
+  const phone = await registerCompanyPhone({
     companyPhone: input.companyPhone,
     deviceId: input.deviceId,
     label: input.label,
+    organizationId,
   });
+
+  // Delete pairing code only after registration succeeds
+  await db.rateLimitBucket.delete({ where: { key: bucket.key } }).catch(() => {});
+
+  return phone;
 }
 
 export async function registerCompanyPhone(input: RegisterCompanyPhoneInput) {
@@ -209,7 +220,11 @@ export async function registerCompanyPhone(input: RegisterCompanyPhoneInput) {
     }
 
     const existingPhone = existingPhones[0];
+    if (existingPhone && input.organizationId && existingPhone.organizationId && existingPhone.organizationId !== input.organizationId) {
+      throw new Error("This phone or device is already registered to another organization.");
+    }
     const resolvedOrgId =
+      input.organizationId ??
       existingPhone?.organizationId ??
       (
         await tx.organization.findFirst({

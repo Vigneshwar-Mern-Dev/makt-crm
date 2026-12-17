@@ -5,11 +5,11 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   return NextResponse.json({
     ok: true,
-    latestVersion: "3.9",
-    versionCode: 14,
+    latestVersion: "4.0",
+    versionCode: 15,
     downloadUrl: "https://crm.planle.com/downloads/makt-tracker.apk",
     changelog:
-      "Planle CRM v3.9: Removed hardcoded default company phone number so each device auto-detects its own SIM number.",
+      "Planle CRM v4.0: Removed hardcoded registration secret for multi-tenant security — new devices pair via 6-digit CRM Pairing Code.",
     mandatory: false,
   });
 }

@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { requireApiRole } from "@/app/lib/api-auth";
+import { requireOrgApiRole } from "@/app/lib/org-session";
 import { generateDevicePairingCode } from "@/app/lib/call-tracker";
 
 export async function POST() {
   try {
-    await requireApiRole("ADMIN");
-    const result = await generateDevicePairingCode();
+    const { org } = await requireOrgApiRole("ADMIN");
+    const result = await generateDevicePairingCode(org.id);
     return NextResponse.json({
       ok: true,
       ...result,

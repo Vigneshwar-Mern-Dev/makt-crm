@@ -668,11 +668,11 @@ export async function POST(request: Request) {
       const account = queueItem.accountId
         ? await db.whatsAppAccount.findUnique({
             where: { id: queueItem.accountId },
-            select: { id: true, consecutiveFailures: true, autoPauseThreshold: true },
+            select: { id: true, organizationId: true, consecutiveFailures: true, autoPauseThreshold: true },
           })
         : await db.whatsAppAccount.findFirst({
             orderBy: { createdAt: "asc" },
-            select: { id: true, consecutiveFailures: true, autoPauseThreshold: true },
+            select: { id: true, organizationId: true, consecutiveFailures: true, autoPauseThreshold: true },
           });
 
       if (account) {
@@ -698,10 +698,11 @@ export async function POST(request: Request) {
             `[circuit-breaker] Account ${account.id} auto-paused after ${newCount} failures. Initiating queue failover...`,
           );
 
-          // Find alternative healthy connected account
+          // Find alternative healthy connected account within the same organization
           const alternativeAccount = await db.whatsAppAccount.findFirst({
             where: {
               id: { not: account.id },
+              organizationId: account.organizationId,
               status: WhatsAppConnectionStatus.CONNECTED,
               autoReplyEnabled: true,
               consecutiveFailures: { lt: 3 },
