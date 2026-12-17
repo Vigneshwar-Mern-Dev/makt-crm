@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { requireRole } from "@/app/lib/session";
+import { requireOrgUser } from "@/app/lib/org-session";
 import { getUserWorkloadSummary } from "@/app/lib/user-workload";
 
 export default async function UserDashboard() {
-  const user = await requireRole("USER");
-  const { data, error } = await getUserWorkloadSummary(user.id);
+  const { user, org } = await requireOrgUser();
+  const { data, error } = await getUserWorkloadSummary(user.id, org.id);
   const stats = [
     ["Total tasks", data.totalTasks, "All assigned work"],
     ["Pending", data.pendingTasks, "Waiting to start"],

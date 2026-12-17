@@ -1,11 +1,16 @@
 import { db } from "@/app/lib/db";
-import { requireRole } from "@/app/lib/session";
+import { requireOrgUser } from "@/app/lib/org-session";
 import { AssignedCallLeadsPage } from "./assigned-call-leads-page";
 
 export default async function UserAssignedCallLeadsPage() {
-  const user = await requireRole("USER");
+  const { user, org } = await requireOrgUser();
   const leads = await db.callLead.findMany({
-    where: { assignedToId: user.id },
+    where: {
+      organizationId: org.id,
+      deletedAt: null,
+      isArchived: false,
+      assignedToId: user.id,
+    },
     orderBy: { updatedAt: "desc" },
     take: 100,
     include: {

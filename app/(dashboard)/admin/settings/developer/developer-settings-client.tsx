@@ -105,6 +105,8 @@ export function DeveloperSettingsClient({
     }
   };
 
+  const displayApiKey = showKey ? apiKey : `${apiKey.slice(0, 12)}••••••••••••••••`;
+
   const curlSnippet = `curl -X POST "${endpointUrl}" \\
   -H "Authorization: Bearer ${apiKey}" \\
   -H "Content-Type: application/json" \\
@@ -115,6 +117,10 @@ export function DeveloperSettingsClient({
     "city": "Bengaluru",
     "notes": "Requested pricing quote on landing page"
   }'`;
+
+  const displayCurlSnippet = showKey
+    ? curlSnippet
+    : curlSnippet.replace(apiKey, displayApiKey);
 
   const jsSnippet = `// Submit lead to MAKT CRM
 async function sendLeadToCRM(leadData) {
@@ -261,7 +267,7 @@ print(response.status_code, response.json())`;
           {activeSnippetTab === "curl" && (
             <div className="relative">
               <pre className="overflow-x-auto rounded-xl border border-white/10 bg-black/70 p-4 font-mono text-xs text-slate-200">
-                {curlSnippet}
+                {displayCurlSnippet}
               </pre>
               <button
                 type="button"

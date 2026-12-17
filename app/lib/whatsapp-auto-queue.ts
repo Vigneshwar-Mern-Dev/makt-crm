@@ -70,8 +70,8 @@ export async function autoQueueWhatsAppForCaller(
     }
 
     const picked = companyPhoneId
-      ? await pickWhatsAppAccountForCall(companyPhoneId, callerPhone)
-      : await pickWhatsAppAccount(callerPhone);
+      ? await pickWhatsAppAccountForCall(companyPhoneId, callerPhone, organizationId)
+      : await pickWhatsAppAccount(callerPhone, organizationId);
 
     if (!picked) {
       console.log(

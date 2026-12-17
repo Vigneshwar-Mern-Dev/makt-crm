@@ -22,6 +22,7 @@ export async function expireStaleRingingCalls() {
     select: {
       id: true,
       leadId: true,
+      organizationId: true,
       callerNumber: true,
       callDirection: true,
       companyPhone: { select: { id: true, phoneNumber: true } },
@@ -77,6 +78,7 @@ export async function expireStaleRingingCalls() {
         "MISSED",
         call.leadId,
         call.companyPhone.id,
+        call.organizationId ?? undefined,
       );
     }
   }

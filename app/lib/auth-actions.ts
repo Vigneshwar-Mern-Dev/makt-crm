@@ -39,6 +39,11 @@ function handleDatabaseError(path: string, error: unknown): never {
 export async function loginAction(formData: FormData) {
   const identifier = formValue(formData, "identifier").toLowerCase();
   const password = formValue(formData, "password", false);
+  const rawNext = formValue(formData, "next");
+  const safeNext =
+    rawNext.startsWith("/") && !rawNext.startsWith("//") && !rawNext.startsWith("/login")
+      ? rawNext
+      : "";
 
   if (!identifier || !password) {
     redirectWithError("/login", "Enter your username or email and password.");
@@ -85,6 +90,10 @@ export async function loginAction(formData: FormData) {
 
     await resetRateLimit(accountIpKey);
     await createSession(user);
+
+    if (safeNext) {
+      redirect(safeNext);
+    }
 
     // If user has not created or joined an organization yet, route to onboarding
     if (!user.organizationId || user.orgMemberships.length === 0) {
@@ -160,10 +169,32 @@ export async function registerAction(formData: FormData) {
       });
 
       if (!invitation || invitation.status !== "PENDING" || invitation.expiresAt < new Date()) {
-        redirectWithError("/register", "This invitation link is invalid or has expired.");
+        redirectWithError(`/invite/${inviteToken}`, "This invitation link is invalid or has expired.");
+      }
+
+      if (invitation.email.toLowerCase() !== email) {
+        redirectWithError(
+          `/invite/${inviteToken}`,
+          `This invitation was sent to ${invitation.email}. Please register with that email.`,
+        );
       }
 
       const createdUser = await db.$transaction(async (tx) => {
+        const claimed = await tx.orgInvitation.updateMany({
+          where: {
+            id: invitation.id,
+            status: "PENDING",
+            expiresAt: { gt: new Date() },
+          },
+          data: {
+            status: "ACCEPTED",
+            acceptedAt: new Date(),
+          },
+        });
+        if (claimed.count !== 1) {
+          throw new Error("INVITATION_UNAVAILABLE");
+        }
+
         const user = await tx.user.create({
           data: {
             username,
@@ -179,14 +210,6 @@ export async function registerAction(formData: FormData) {
             organizationId: invitation.organizationId,
             userId: user.id,
             role: invitation.role,
-          },
-        });
-
-        await tx.orgInvitation.update({
-          where: { id: invitation.id },
-          data: {
-            status: "ACCEPTED",
-            acceptedAt: new Date(),
           },
         });
 

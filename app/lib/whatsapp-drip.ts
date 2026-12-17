@@ -27,7 +27,7 @@ export type DripRunResult = {
  * but have not yet submitted the application form and haven't opted out.
  * Automatically staggers and queues a gentle follow-up reminder.
  */
-export async function runWhatsAppDripReengagement(): Promise<DripRunResult> {
+export async function runWhatsAppDripReengagement(organizationId?: string): Promise<DripRunResult> {
   const now = Date.now();
   const twentyHoursAgo = new Date(now - 20 * 60 * 60 * 1000);
   const seventyTwoHoursAgo = new Date(now - 72 * 60 * 60 * 1000);
@@ -35,6 +35,7 @@ export async function runWhatsAppDripReengagement(): Promise<DripRunResult> {
   // 1. Find candidate WhatsApp leads
   const candidateLeads = await db.whatsAppLead.findMany({
     where: {
+      ...(organizationId ? { organizationId } : {}),
       deletedAt: null,
       status: { in: ["SENT", "REPLIED", "QUEUED", "OPENED"] },
       createdAt: {
@@ -117,7 +118,9 @@ export async function runWhatsAppDripReengagement(): Promise<DripRunResult> {
         displayName: lead.displayName || "Customer",
         message: DRIP_TEMPLATE,
         callLeadId: callLead?.id,
+        organizationId: lead.organizationId,
         source: "drip_followup_24h",
+        allowFollowUp: true,
       });
 
       if (queueRes.queued) {
@@ -153,13 +156,14 @@ export async function runWhatsAppDripReengagement(): Promise<DripRunResult> {
 /**
  * Counts how many leads are currently eligible for 24h re-engagement follow-up.
  */
-export async function getWhatsAppDripEligibilityCount(): Promise<number> {
+export async function getWhatsAppDripEligibilityCount(organizationId?: string): Promise<number> {
   const now = Date.now();
   const twentyHoursAgo = new Date(now - 20 * 60 * 60 * 1000);
   const seventyTwoHoursAgo = new Date(now - 72 * 60 * 60 * 1000);
 
   return db.whatsAppLead.count({
     where: {
+      ...(organizationId ? { organizationId } : {}),
       deletedAt: null,
       status: { in: ["SENT", "REPLIED", "QUEUED", "OPENED"] },
       createdAt: {

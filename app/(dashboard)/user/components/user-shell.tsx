@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logoutAction } from "@/app/lib/auth-actions";
+import { AgentAvailabilityPill } from "@/app/(dashboard)/admin/components/agent-availability-pill";
 import { CallCenterLiveSync } from "../../components/call-center-live-sync";
 import { UserCallPopup } from "./user-call-popup";
 
@@ -13,6 +14,11 @@ type UserShellProps = {
     username: string;
     email: string;
   };
+  org?: {
+    name: string;
+    slug: string;
+  };
+  availabilityStatus?: string;
   workload: {
     callFollowups: number;
     callOpenLeads: number;
@@ -141,7 +147,7 @@ function getUserAccentTheme(user: UserShellProps["user"]) {
   return userAccentThemes[hash % userAccentThemes.length];
 }
 
-export function UserShell({ children, user, workload }: UserShellProps) {
+export function UserShell({ children, user, org, availabilityStatus, workload }: UserShellProps) {
   const pathname = usePathname();
   const initials = user.username.slice(0, 2).toUpperCase() || "US";
   const callCenter = navItems.find((item) => item.href === "/user/calls");
@@ -166,11 +172,11 @@ export function UserShell({ children, user, workload }: UserShellProps) {
         <aside className={`hidden h-full w-72 shrink-0 overflow-y-auto border-r border-white/10 ${theme.panel} p-5 lg:flex lg:flex-col`}>
           <Link className="mb-8 flex items-center gap-3" href="/user">
             <span className="grid h-10 w-10 place-items-center rounded-lg bg-[var(--user-accent)] text-sm font-black text-[var(--user-active-text)]">
-              MA
+              {(org?.name || "WS").slice(0, 2).toUpperCase()}
             </span>
-            <span>
-              <span className="block text-base font-bold">MAKT</span>
-              <span className={`text-xs ${theme.accentSubtleText}`}>User workspace</span>
+            <span className="min-w-0">
+              <span className="block truncate text-base font-bold">{org?.name || "Workspace"}</span>
+              <span className={`text-xs ${theme.accentSubtleText}`}>Agent workspace</span>
             </span>
           </Link>
 
@@ -297,8 +303,17 @@ export function UserShell({ children, user, workload }: UserShellProps) {
                   Assigned tasks, lead work, and follow-up activity.
                 </p>
               </div>
-              <div className="grid h-10 w-10 place-items-center rounded-lg bg-[var(--user-accent)] text-sm font-bold text-[var(--user-active-text)] lg:hidden">
-                {initials}
+              <div className="flex items-center gap-3">
+                <AgentAvailabilityPill
+                  initialStatus={
+                    availabilityStatus === "BUSY" || availabilityStatus === "OFFLINE"
+                      ? availabilityStatus
+                      : "ONLINE"
+                  }
+                />
+                <div className="grid h-10 w-10 place-items-center rounded-lg bg-[var(--user-accent)] text-sm font-bold text-[var(--user-active-text)] lg:hidden">
+                  {initials}
+                </div>
               </div>
             </div>
 

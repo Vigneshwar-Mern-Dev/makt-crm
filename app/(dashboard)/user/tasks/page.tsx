@@ -1,7 +1,7 @@
 import { db } from "@/app/lib/db";
 import { TASK_LIST_LIMIT } from "@/app/lib/query-limits";
 import { TaskStatus } from "@/app/lib/prisma-enums";
-import { requireRole } from "@/app/lib/session";
+import { requireOrgUser } from "@/app/lib/org-session";
 import {
   addTaskCommentAction,
   changeTaskStatusAction,
@@ -77,7 +77,7 @@ async function getAssignedTasks(userId: string, status?: string) {
 }
 
 export default async function UserTasksPage({ searchParams }: UserTasksPageProps) {
-  const user = await requireRole("USER");
+  const { user } = await requireOrgUser();
   const params = await searchParams;
   const { tasks, error } = await getAssignedTasks(user.id, params.status);
   const overdueCount = tasks.filter((task) =>

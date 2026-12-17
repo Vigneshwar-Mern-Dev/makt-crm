@@ -392,7 +392,7 @@ export default async function AdminWhatsAppLeadsPage({ searchParams }: PageProps
     eligibility: evaluateWhatsAppRetry(lead),
   }));
   const retryableCount = retryPreviewRows.filter((row) => row.eligibility.retryable).length;
-  const dripEligibleCount = await getWhatsAppDripEligibilityCount();
+  const dripEligibleCount = await getWhatsAppDripEligibilityCount(org.id);
 
   return (
     <WhatsAppLeadsClient

@@ -2,8 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/app/lib/db";
-import { requireRole, requireUser } from "@/app/lib/session";
-import { requireOrgRole } from "@/app/lib/org-session";
+import { requireOrgRole, requireOrgUser } from "@/app/lib/org-session";
 import { WhatsAppConnectionStatus, WhatsAppLeadStatus } from "@/app/lib/prisma-enums";
 import { queueWhatsAppMessage } from "@/app/lib/whatsapp-lifecycle";
 import { evaluateWhatsAppRetry } from "@/app/lib/whatsapp-retry";
@@ -111,25 +110,25 @@ export async function createWhatsAppAccountAction(formData: FormData) {
 
 /** Admin-only: map one Android call-tracker phone to one WhatsApp sender. */
 export async function mapCompanyPhoneToWhatsAppAction(formData: FormData) {
-  await requireRole("ADMIN");
+  const { org } = await requireOrgRole("ADMIN");
   const accountId = formString(formData, "accountId");
   const companyPhoneId = formString(formData, "companyPhoneId");
   if (!accountId) return;
 
-  const account = await db.whatsAppAccount.findUnique({
-    where: { id: accountId },
+  const account = await db.whatsAppAccount.findFirst({
+    where: { id: accountId, organizationId: org.id },
     select: { id: true },
   });
   if (!account) return;
 
   if (!companyPhoneId) {
     await db.companyPhone.updateMany({
-      where: { whatsappAccountId: account.id },
+      where: { whatsappAccountId: account.id, organizationId: org.id },
       data: { whatsappAccountId: null },
     });
   } else {
     const companyPhone = await db.companyPhone.findFirst({
-      where: { id: companyPhoneId, isActive: true },
+      where: { id: companyPhoneId, organizationId: org.id, isActive: true },
       select: { id: true },
     });
     if (!companyPhone) return;
@@ -155,9 +154,15 @@ export async function mapCompanyPhoneToWhatsAppAction(formData: FormData) {
 
 /** Admin-only: soft-delete a WhatsApp account and cancel its pending queue. */
 export async function deleteWhatsAppAccountAction(formData: FormData) {
-  await requireRole("ADMIN");
+  const { org } = await requireOrgRole("ADMIN");
   const accountId = formString(formData, "accountId");
   if (!accountId) return;
+
+  const account = await db.whatsAppAccount.findFirst({
+    where: { id: accountId, organizationId: org.id },
+    select: { id: true },
+  });
+  if (!account) return;
 
   const now = new Date();
   await db.$transaction([
@@ -165,6 +170,7 @@ export async function deleteWhatsAppAccountAction(formData: FormData) {
     db.whatsAppQueueItem.updateMany({
       where: {
         accountId,
+        organizationId: org.id,
         status: { in: ["QUEUED", "SENDING"] },
         deletedAt: null,
       },
@@ -176,7 +182,7 @@ export async function deleteWhatsAppAccountAction(formData: FormData) {
     }),
     // Clear preferredAccountId on leads that pointed to this account
     db.whatsAppLead.updateMany({
-      where: { preferredAccountId: accountId },
+      where: { preferredAccountId: accountId, organizationId: org.id },
       data: { preferredAccountId: null },
     }),
     // Delete the account
@@ -189,11 +195,11 @@ export async function deleteWhatsAppAccountAction(formData: FormData) {
 }
 
 export async function saveWhatsAppSettingsAction(formData: FormData) {
-  await requireRole("ADMIN");
+  const { org } = await requireOrgRole("ADMIN");
   const accountId = formString(formData, "accountId");
   if (!accountId) return;
 
-  const account = await db.whatsAppAccount.findUnique({ where: { id: accountId } });
+  const account = await db.whatsAppAccount.findFirst({ where: { id: accountId, organizationId: org.id } });
   if (!account) return;
 
   const minDelaySeconds = Math.max(30, formInt(formData, "minDelaySeconds", 120));
@@ -236,12 +242,12 @@ export async function saveWhatsAppSettingsAction(formData: FormData) {
 }
 
 export async function requestWhatsAppQrAction(formData: FormData) {
-  await requireRole("ADMIN");
+  const { org } = await requireOrgRole("ADMIN");
   const accountId = formString(formData, "accountId");
   if (!accountId) return;
 
-  await db.whatsAppAccount.update({
-    where: { id: accountId },
+  await db.whatsAppAccount.updateMany({
+    where: { id: accountId, organizationId: org.id },
     data: {
       status: WhatsAppConnectionStatus.QR_REQUIRED,
       qrCodeData: null,
@@ -253,12 +259,12 @@ export async function requestWhatsAppQrAction(formData: FormData) {
 }
 
 export async function pauseWhatsAppAction(formData: FormData) {
-  await requireRole("ADMIN");
+  const { org } = await requireOrgRole("ADMIN");
   const accountId = formString(formData, "accountId");
   if (!accountId) return;
 
-  await db.whatsAppAccount.update({
-    where: { id: accountId },
+  await db.whatsAppAccount.updateMany({
+    where: { id: accountId, organizationId: org.id },
     data: {
       status: WhatsAppConnectionStatus.PAUSED,
       autoReplyEnabled: false,
@@ -269,12 +275,12 @@ export async function pauseWhatsAppAction(formData: FormData) {
 }
 
 export async function logoutWhatsAppAction(formData: FormData) {
-  await requireRole("ADMIN");
+  const { org } = await requireOrgRole("ADMIN");
   const accountId = formString(formData, "accountId");
   if (!accountId) return;
 
-  await db.whatsAppAccount.update({
-    where: { id: accountId },
+  await db.whatsAppAccount.updateMany({
+    where: { id: accountId, organizationId: org.id },
     data: {
       status: WhatsAppConnectionStatus.DISCONNECTED,
       qrCodeData: null,
@@ -287,7 +293,7 @@ export async function logoutWhatsAppAction(formData: FormData) {
 }
 
 export async function createWhatsAppLeadAction(formData: FormData) {
-  await requireRole("ADMIN");
+  const { org } = await requireOrgRole("ADMIN");
   const phone = normalizePhone(formString(formData, "phone"));
   const displayName = formString(formData, "displayName");
 
@@ -295,7 +301,7 @@ export async function createWhatsAppLeadAction(formData: FormData) {
     return;
   }
 
-  const picked = await pickWhatsAppAccount(phone);
+  const picked = await pickWhatsAppAccount(phone, org.id);
   if (!picked) {
     console.warn("[createWhatsAppLeadAction] No eligible account.");
     return;
@@ -308,6 +314,7 @@ export async function createWhatsAppLeadAction(formData: FormData) {
     phone,
     displayName,
     message,
+    organizationId: org.id,
     consentAt: new Date(),
     source: "manual_admin",
   });
@@ -317,15 +324,15 @@ export async function createWhatsAppLeadAction(formData: FormData) {
 }
 
 export async function deleteWhatsAppLeadAction(formData: FormData) {
-  await requireRole("ADMIN");
+  const { org } = await requireOrgRole("ADMIN");
   const leadId = formString(formData, "leadId");
 
   if (!leadId) {
     return;
   }
 
-  const lead = await db.whatsAppLead.findUnique({
-    where: { id: leadId },
+  const lead = await db.whatsAppLead.findFirst({
+    where: { id: leadId, organizationId: org.id },
     select: {
       id: true,
       phone: true,
@@ -368,7 +375,7 @@ export async function deleteWhatsAppLeadAction(formData: FormData) {
  * Never deletes a submitted customer form.
  */
 export async function stopAndDeleteWhatsAppQueueAction(formData: FormData) {
-  await requireRole("ADMIN");
+  const { org } = await requireOrgRole("ADMIN");
   const whatsappLeadId = formString(formData, "whatsappLeadId");
   const callLeadId = formString(formData, "callLeadId");
   const rawPhone = formString(formData, "phone");
@@ -379,8 +386,8 @@ export async function stopAndDeleteWhatsAppQueueAction(formData: FormData) {
 
   let phone = rawPhone ? normalizePhone(rawPhone) : "";
   if (!phone && callLeadId) {
-    const callLead = await db.callLead.findUnique({
-      where: { id: callLeadId },
+    const callLead = await db.callLead.findFirst({
+      where: { id: callLeadId, organizationId: org.id },
       select: { phone: true },
     });
     if (callLead?.phone) {
@@ -403,6 +410,7 @@ export async function stopAndDeleteWhatsAppQueueAction(formData: FormData) {
 
   const matchedLeads = await db.whatsAppLead.findMany({
     where: {
+      organizationId: org.id,
       OR: [
         ...(whatsappLeadId ? [{ id: whatsappLeadId }] : []),
         ...(candidatePhones.size > 0 ? [{ phone: { in: Array.from(candidatePhones) } }] : []),
@@ -517,7 +525,7 @@ export async function purgeFailedWhatsAppLeadsAction(): Promise<{ deletedCount: 
 }
 
 export async function deleteCallLeadDirectAction(formData: FormData) {
-  const admin = await requireRole("ADMIN");
+  const { user: admin, org } = await requireOrgRole("ADMIN");
   const callLeadId = formString(formData, "callLeadId");
 
   if (!callLeadId) {
@@ -525,16 +533,20 @@ export async function deleteCallLeadDirectAction(formData: FormData) {
   }
 
   const now = new Date();
-  const callLead = await db.callLead.findUnique({
-    where: { id: callLeadId },
+  const callLead = await db.callLead.findFirst({
+    where: { id: callLeadId, organizationId: org.id },
     select: { phone: true },
   });
+  if (!callLead) {
+    return;
+  }
 
   await db.$transaction([
     ...(callLead?.phone
       ? [
           db.whatsAppQueueItem.updateMany({
             where: {
+              organizationId: org.id,
               phone: callLead.phone,
               status: { in: ["QUEUED", "SENDING"] },
               deletedAt: null,
@@ -592,15 +604,15 @@ export async function deleteCallLeadDirectAction(formData: FormData) {
 }
 
 export async function retryWhatsAppLeadAction(formData: FormData): Promise<void> {
-  await requireRole("ADMIN");
+  const { org } = await requireOrgRole("ADMIN");
   const leadId = formString(formData, "leadId");
 
   if (!leadId) {
     return;
   }
 
-  const lead = await db.whatsAppLead.findUnique({
-    where: { id: leadId },
+  const lead = await db.whatsAppLead.findFirst({
+    where: { id: leadId, organizationId: org.id },
     select: {
       id: true,
       phone: true,
@@ -638,7 +650,7 @@ export async function retryWhatsAppLeadAction(formData: FormData): Promise<void>
     return;
   }
 
-  const picked = await pickWhatsAppAccount(lead.phone);
+  const picked = await pickWhatsAppAccount(lead.phone, org.id);
   if (!picked) {
     console.warn(`[retry] No eligible account for ${lead.phone}.`);
     return;
@@ -648,6 +660,7 @@ export async function retryWhatsAppLeadAction(formData: FormData): Promise<void>
     phone: lead.phone,
     displayName: lead.displayName,
     message: lead.message,
+    organizationId: org.id,
     consentAt: new Date(),
     source: "retry_admin",
   });
@@ -666,10 +679,11 @@ export async function retryWhatsAppLeadAction(formData: FormData): Promise<void>
 }
 
 export async function retryFailedLeadsAction(): Promise<RetryFailedLeadsResult> {
-  await requireRole("ADMIN");
+  const { org } = await requireOrgRole("ADMIN");
 
   const failedLeads = await db.whatsAppLead.findMany({
     where: {
+      organizationId: org.id,
       status: WhatsAppLeadStatus.FAILED,
       deletedAt: null,
       isArchived: false,
@@ -711,7 +725,7 @@ export async function retryFailedLeadsAction(): Promise<RetryFailedLeadsResult> 
     }
 
     summary.retryable++;
-    const picked = await pickWhatsAppAccount(lead.phone);
+    const picked = await pickWhatsAppAccount(lead.phone, org.id);
     if (!picked) {
       summary.retryable--;
       summary.skipped++;
@@ -723,6 +737,7 @@ export async function retryFailedLeadsAction(): Promise<RetryFailedLeadsResult> 
       phone: lead.phone,
       displayName: lead.displayName,
       message: lead.message,
+      organizationId: org.id,
       consentAt: new Date(),
       source: "bulk_retry_admin",
     });
@@ -746,12 +761,12 @@ export async function retryFailedLeadsAction(): Promise<RetryFailedLeadsResult> 
 }
 
 export async function resumeWhatsAppAction(formData: FormData) {
-  await requireRole("ADMIN");
+  const { org } = await requireOrgRole("ADMIN");
   const accountId = formString(formData, "accountId");
   if (!accountId) return;
 
-  await db.whatsAppAccount.update({
-    where: { id: accountId },
+  await db.whatsAppAccount.updateMany({
+    where: { id: accountId, organizationId: org.id },
     data: {
       status: WhatsAppConnectionStatus.CONNECTING,
       autoReplyEnabled: true,
@@ -764,10 +779,10 @@ export async function resumeWhatsAppAction(formData: FormData) {
 }
 
 export async function manualQueueWhatsAppForCallLeadAction(callLeadId: string) {
-  await requireRole("ADMIN");
+  const { org } = await requireOrgRole("ADMIN");
 
-  const callLead = await db.callLead.findUnique({
-    where: { id: callLeadId },
+  const callLead = await db.callLead.findFirst({
+    where: { id: callLeadId, organizationId: org.id },
     select: {
       id: true,
       phone: true,
@@ -788,8 +803,8 @@ export async function manualQueueWhatsAppForCallLeadAction(callLeadId: string) {
 
   const companyPhoneId = callLead.sessions[0]?.companyPhoneId;
   const picked = companyPhoneId
-    ? await pickWhatsAppAccountForCall(companyPhoneId, callLead.phone)
-    : await pickWhatsAppAccount(callLead.phone);
+    ? await pickWhatsAppAccountForCall(companyPhoneId, callLead.phone, org.id)
+    : await pickWhatsAppAccount(callLead.phone, org.id);
   if (!picked) {
     console.warn(`[manualQueue] No eligible account for ${callLead.phone}.`);
     return;
@@ -821,12 +836,12 @@ export type BulkCleanupResult = {
 };
 
 export async function bulkCleanupNonSubmittedLeadsAction(): Promise<BulkCleanupResult> {
-  const admin = await requireRole("ADMIN");
+  const { user: admin, org } = await requireOrgRole("ADMIN");
   const now = new Date();
 
-  // Find all non-archived, non-deleted leads
+  // Find all non-archived, non-deleted leads in this organization
   const allLeads = await db.whatsAppLead.findMany({
-    where: { deletedAt: null, isArchived: false },
+    where: { organizationId: org.id, deletedAt: null, isArchived: false },
     select: {
       id: true,
       phone: true,
@@ -960,7 +975,7 @@ export async function sendCustomWhatsAppMessageAction(data: {
   displayName?: string;
 }) {
   try {
-    const user = await requireUser();
+    const { user, org } = await requireOrgUser();
     const phone = normalizePhone(data.phone);
     const message = data.message?.trim();
 
@@ -973,19 +988,19 @@ export async function sendCustomWhatsAppMessageAction(data: {
 
     if (data.callLeadId) {
       const latestSession = await db.callSession.findFirst({
-        where: { leadId: data.callLeadId, deletedAt: null, isArchived: false },
+        where: { leadId: data.callLeadId, organizationId: org.id, deletedAt: null, isArchived: false },
         orderBy: { firstRingAt: "desc" },
         select: { companyPhoneId: true },
       });
       if (latestSession?.companyPhoneId) {
-        const picked = await pickWhatsAppAccountForCall(latestSession.companyPhoneId, phone);
+        const picked = await pickWhatsAppAccountForCall(latestSession.companyPhoneId, phone, org.id);
         routedAccountId = picked?.accountId ?? null;
         routingReason = picked?.reason;
       }
     }
 
     if (!routedAccountId) {
-      const picked = await pickWhatsAppAccount(phone);
+      const picked = await pickWhatsAppAccount(phone, org.id);
       routedAccountId = picked?.accountId ?? null;
       routingReason = picked?.reason;
     }
@@ -993,11 +1008,12 @@ export async function sendCustomWhatsAppMessageAction(data: {
     if (!routedAccountId) {
       const fallbackAccount =
         (await db.whatsAppAccount.findFirst({
-          where: { autoReplyEnabled: true, status: "CONNECTED" },
+          where: { organizationId: org.id, autoReplyEnabled: true, status: "CONNECTED" },
           orderBy: { lastAssignedAt: "asc" },
           select: { id: true },
         })) ||
         (await db.whatsAppAccount.findFirst({
+          where: { organizationId: org.id },
           orderBy: { createdAt: "asc" },
           select: { id: true },
         }));
@@ -1014,6 +1030,7 @@ export async function sendCustomWhatsAppMessageAction(data: {
       displayName: data.displayName || "Customer",
       message,
       callLeadId: data.callLeadId,
+      organizationId: org.id,
       source: `agent_${user.username}`,
       routingReason,
       allowFollowUp: true,
@@ -1050,9 +1067,9 @@ export async function sendCustomWhatsAppMessageAction(data: {
 }
 
 export async function triggerWhatsAppDripAction() {
-  await requireRole("ADMIN");
+  const { org } = await requireOrgRole("ADMIN");
   const { runWhatsAppDripReengagement } = await import("./whatsapp-drip");
-  const result = await runWhatsAppDripReengagement();
+  const result = await runWhatsAppDripReengagement(org.id);
   revalidatePath("/admin/whatsapp/leads");
   revalidatePath("/admin/calls");
   return result;

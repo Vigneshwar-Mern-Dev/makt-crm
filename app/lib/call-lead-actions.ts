@@ -2,8 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "./db";
-import { requireRole, requireUser } from "./session";
-import { requireOrgRole, requireOrgUser } from "./org-session";
+import { hasMinRole, requireOrgRole, requireOrgUser } from "./org-session";
 import type { CallLeadStatus } from "@prisma/client";
 import { LeadSource } from "./prisma-enums";
 import { autoQueueWhatsAppForCaller } from "./whatsapp-auto-queue";
@@ -101,13 +100,11 @@ async function syncCallLeadBackToSheet(lead: {
   updatedAt: Date;
   organizationId?: string | null;
 }) {
-  const integration = (lead.organizationId
+  const integration = lead.organizationId
     ? await db.leadIntegration.findFirst({
         where: { organizationId: lead.organizationId, source: LeadSource.CALLS },
       })
-    : null) || (await db.leadIntegration.findFirst({
-        where: { source: LeadSource.CALLS },
-      }));
+    : null;
 
   if (!integration?.appScriptUrl || !integration.spreadsheetId || !integration.sheetName) {
     return "Call lead saved in CRM, but Call Leads sheet sync is not configured.";
@@ -189,16 +186,20 @@ function revalidateCallViews() {
 
 export async function adminDeleteCallLeadsAction(leadIds: string[]) {
   try {
-    await requireRole("ADMIN");
+    const { org } = await requireOrgRole("ADMIN");
 
     if (!leadIds.length) {
       return { error: "No call leads selected." };
     }
 
     const leadsToDelete = await db.callLead.findMany({
-      where: { id: { in: leadIds } },
-      select: { phone: true },
+      where: { id: { in: leadIds }, organizationId: org.id },
+      select: { id: true, phone: true },
     });
+    const scopedLeadIds = leadsToDelete.map((l) => l.id);
+    if (!scopedLeadIds.length) {
+      return { error: "No matching call leads found in your organization." };
+    }
     const phones = leadsToDelete.map((l) => l.phone).filter(Boolean);
 
     await db.$transaction([
@@ -206,6 +207,7 @@ export async function adminDeleteCallLeadsAction(leadIds: string[]) {
         ? [
             db.whatsAppQueueItem.updateMany({
               where: {
+                organizationId: org.id,
                 phone: { in: phones },
                 status: { in: ["QUEUED", "SENDING"] },
                 deletedAt: null,
@@ -219,16 +221,16 @@ export async function adminDeleteCallLeadsAction(leadIds: string[]) {
           ]
         : []),
       db.callActivity.deleteMany({
-        where: { leadId: { in: leadIds } },
+        where: { leadId: { in: scopedLeadIds } },
       }),
       db.callFollowUp.deleteMany({
-        where: { leadId: { in: leadIds } },
+        where: { leadId: { in: scopedLeadIds } },
       }),
       db.callSession.deleteMany({
-        where: { leadId: { in: leadIds } },
+        where: { leadId: { in: scopedLeadIds }, organizationId: org.id },
       }),
       db.callLead.deleteMany({
-        where: { id: { in: leadIds } },
+        where: { id: { in: scopedLeadIds }, organizationId: org.id },
       }),
     ]);
 
@@ -242,17 +244,20 @@ export async function adminDeleteCallLeadsAction(leadIds: string[]) {
 
 export async function renameCompanyPhoneAction(phoneId: string, label: string) {
   try {
-    await requireRole("ADMIN");
+    const { org } = await requireOrgRole("ADMIN");
     const cleanId = phoneId.trim();
     const cleanLabel = label.trim().slice(0, 80);
     if (!cleanId || !cleanLabel) {
       return { error: "Phone name is required." };
     }
 
-    await db.companyPhone.update({
-      where: { id: cleanId },
+    const updated = await db.companyPhone.updateMany({
+      where: { id: cleanId, organizationId: org.id },
       data: { label: cleanLabel },
     });
+    if (updated.count !== 1) {
+      return { error: "Company phone not found in your organization." };
+    }
 
     revalidatePath("/admin/calls/phones");
     revalidatePath("/admin/whatsapp");
@@ -299,14 +304,14 @@ export async function deleteCompanyPhoneAction(phoneId: string) {
 
 export async function adminDeleteCallSessionAction(sessionId: string) {
   try {
-    const admin = await requireRole("ADMIN");
+    const { user: admin, org } = await requireOrgRole("ADMIN");
 
     if (!sessionId) {
       return { error: "Call session is required." };
     }
 
-    const session = await db.callSession.findUnique({
-      where: { id: sessionId },
+    const session = await db.callSession.findFirst({
+      where: { id: sessionId, organizationId: org.id },
       select: { id: true, leadId: true },
     });
 
@@ -347,14 +352,14 @@ export async function adminDeleteCallSessionAction(sessionId: string) {
 
 export async function adminDeleteMissedCallbacksForLeadAction(sessionId: string) {
   try {
-    const admin = await requireRole("ADMIN");
+    const { user: admin, org } = await requireOrgRole("ADMIN");
 
     if (!sessionId) {
       return { error: "Call session is required." };
     }
 
-    const session = await db.callSession.findUnique({
-      where: { id: sessionId },
+    const session = await db.callSession.findFirst({
+      where: { id: sessionId, organizationId: org.id },
       select: { leadId: true },
     });
 
@@ -365,6 +370,7 @@ export async function adminDeleteMissedCallbacksForLeadAction(sessionId: string)
     const missedSessions = await db.callSession.findMany({
       where: {
         leadId: session.leadId,
+        organizationId: org.id,
         status: "MISSED",
         deletedAt: null,
       },
@@ -407,12 +413,12 @@ export async function adminDeleteMissedCallbacksForLeadAction(sessionId: string)
 
 export async function adminAssignCallLeadAction(leadId: string, assignedToId: string | null) {
   try {
-    const admin = await requireRole("ADMIN");
+    const { user: admin, org } = await requireOrgRole("ADMIN");
     let assigneeName = "Unassigned";
 
     if (assignedToId) {
       const assignee = await db.user.findFirst({
-        where: { id: assignedToId, isActive: true },
+        where: { id: assignedToId, organizationId: org.id, isActive: true },
         select: { username: true },
       });
 
@@ -423,10 +429,13 @@ export async function adminAssignCallLeadAction(leadId: string, assignedToId: st
       assigneeName = assignee.username;
     }
 
-    await db.callLead.update({
-      where: { id: leadId },
+    const leadCheck = await db.callLead.updateMany({
+      where: { id: leadId, organizationId: org.id },
       data: { assignedToId },
     });
+    if (leadCheck.count !== 1) {
+      return { error: "Call lead not found in your organization." };
+    }
 
     await db.callActivity.create({
       data: {
@@ -447,9 +456,9 @@ export async function adminAssignCallLeadAction(leadId: string, assignedToId: st
 
 export async function updateCallLeadStatusAction(leadId: string, status: CallLeadStatus) {
   try {
-    const user = await requireUser();
-    const lead = await db.callLead.findUnique({
-      where: { id: leadId },
+    const { user, org, orgRole } = await requireOrgUser();
+    const lead = await db.callLead.findFirst({
+      where: { id: leadId, organizationId: org.id },
       select: { assignedToId: true, status: true },
     });
 
@@ -457,7 +466,7 @@ export async function updateCallLeadStatusAction(leadId: string, status: CallLea
       return { error: "Call lead not found." };
     }
 
-    if (user.role !== "ADMIN" && lead.assignedToId !== user.id) {
+    if (!hasMinRole(orgRole, "ADMIN") && lead.assignedToId !== user.id) {
       return { error: "Only admins or the assigned agent can update this call status." };
     }
 
@@ -497,10 +506,20 @@ export async function updateCallLeadStatusAction(leadId: string, status: CallLea
 
 export async function toggleCallLeadImportantAction(leadId: string, isImportant: boolean) {
   try {
-    const user = await requireUser();
+    const { user, org, orgRole } = await requireOrgUser();
+    const existing = await db.callLead.findFirst({
+      where: { id: leadId, organizationId: org.id },
+      select: { id: true, assignedToId: true },
+    });
+    if (!existing) {
+      return { error: "Call lead not found." };
+    }
+    if (!hasMinRole(orgRole, "ADMIN") && existing.assignedToId !== user.id) {
+      return { error: "Only admins or the assigned agent can update this call lead." };
+    }
 
     await db.callLead.update({
-      where: { id: leadId },
+      where: { id: existing.id },
       data: { isImportant },
     });
 
@@ -546,6 +565,9 @@ export async function createManualCallLeadAction(data: {
       where: { phone },
       select: { id: true, organizationId: true },
     });
+    if (existingLead?.organizationId && existingLead.organizationId !== org.id) {
+      return { error: "This phone number is already registered in another organization." };
+    }
 
     const lead = await db.callLead.upsert({
       where: { phone },
@@ -604,20 +626,16 @@ export async function createManualCallLeadAction(data: {
         (await db.companyPhone.findFirst({
           where: { organizationId: org.id, isActive: true },
           orderBy: { lastSeenAt: "desc" },
-        })) ||
-        (await db.companyPhone.findFirst({
-          where: { isActive: true },
-          orderBy: { createdAt: "asc" },
         }));
 
       if (!companyPhone) {
         companyPhone = await db.companyPhone.create({
           data: {
             organizationId: org.id,
-            phoneNumber: "MANUAL",
+            phoneNumber: `MANUAL_${org.id}`,
             label: "Manual Entry Phone",
-            deviceId: "MANUAL_DEVICE",
-            authTokenHash: "MANUAL",
+            deviceId: `MANUAL_DEVICE_${org.id}`,
+            authTokenHash: `MANUAL_${org.id}`,
           },
         });
       }
@@ -686,7 +704,17 @@ export async function updateCallLeadDetailsAction(
   },
 ) {
   try {
-    await requireUser();
+    const { user, org, orgRole } = await requireOrgUser();
+    const existing = await db.callLead.findFirst({
+      where: { id: leadId, organizationId: org.id },
+      select: { id: true, assignedToId: true },
+    });
+    if (!existing) {
+      return { error: "Call lead not found." };
+    }
+    if (!hasMinRole(orgRole, "ADMIN") && existing.assignedToId !== user.id) {
+      return { error: "Only admins or the assigned agent can edit this call lead." };
+    }
 
     const displayName = data.displayName.trim() || `Caller ${data.phone.slice(-4)}`;
     const phone = data.phone.trim();
@@ -737,14 +765,14 @@ export async function updateCallLeadWorkflowAction(
   },
 ) {
   try {
-    const user = await requireUser();
+    const { user, org, orgRole } = await requireOrgUser();
     const nextFollowUpAt = parseFollowUp(data.nextFollowUpAt);
     const notes = data.notes?.trim() || null;
     const assignedToId = data.assignedToId?.trim() || null;
 
     if (assignedToId) {
       const assignee = await db.user.findFirst({
-        where: { id: assignedToId, isActive: true },
+        where: { id: assignedToId, organizationId: org.id, isActive: true },
         select: { id: true, username: true },
       });
 
@@ -753,10 +781,16 @@ export async function updateCallLeadWorkflowAction(
       }
     }
 
-    const currentLead = await db.callLead.findUnique({
-      where: { id: leadId },
+    const currentLead = await db.callLead.findFirst({
+      where: { id: leadId, organizationId: org.id },
       select: { assignedToId: true },
     });
+    if (!currentLead) {
+      return { error: "Call lead not found." };
+    }
+    if (!hasMinRole(orgRole, "ADMIN") && currentLead.assignedToId !== user.id && currentLead.assignedToId !== null) {
+      return { error: "Only admins or the assigned agent can update this call lead." };
+    }
 
     await db.callLead.update({
       where: { id: leadId },
@@ -827,9 +861,9 @@ export async function updateCallLeadWorkflowAction(
 
 export async function saveCallLeadToSheetAction(leadId: string) {
   try {
-    const user = await requireUser();
-    const callLead = await db.callLead.findUnique({
-      where: { id: leadId },
+    const { user, org } = await requireOrgUser();
+    const callLead = await db.callLead.findFirst({
+      where: { id: leadId, organizationId: org.id },
       include: {
         assignedTo: { select: { username: true } },
         sessions: {

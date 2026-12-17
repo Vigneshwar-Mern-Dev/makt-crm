@@ -95,6 +95,7 @@ export default async function AuditLogPage({ searchParams }: AuditPageProps) {
                 <th className="px-5 py-4">Event</th>
                 <th className="px-5 py-4">Lead</th>
                 <th className="px-5 py-4">Actor</th>
+                <th className="px-5 py-4 text-right">Time</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.06]">

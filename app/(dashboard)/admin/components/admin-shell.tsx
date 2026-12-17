@@ -196,9 +196,12 @@ export function AdminShell({ children, user, org, orgRole, availabilityStatus }:
               </Link>
             ) : null}
             {navItems.map((item) => {
+              const isSettingsBlockedByMembers =
+                item.href === "/admin/settings" && pathname.startsWith("/admin/settings/members");
               const isActive =
-                pathname === item.href ||
-                (item.href !== "/admin" && pathname.startsWith(item.href));
+                !isSettingsBlockedByMembers &&
+                (pathname === item.href ||
+                  (item.href !== "/admin" && pathname.startsWith(item.href)));
 
               return (
                 <div key={item.href}>

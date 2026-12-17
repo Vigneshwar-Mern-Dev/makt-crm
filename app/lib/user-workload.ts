@@ -27,7 +27,7 @@ const emptyWorkload: UserWorkloadSummary = {
   callOpenLeads: 0,
 };
 
-export const getUserWorkloadSummary = cache(async (userId: string) => {
+export const getUserWorkloadSummary = cache(async (userId: string, organizationId?: string) => {
   try {
     const [
       taskStatusCounts,
@@ -37,22 +37,32 @@ export const getUserWorkloadSummary = cache(async (userId: string) => {
     ] = await Promise.all([
       db.task.groupBy({
         by: ["status"],
-        where: { assignedToId: userId },
+        where: { assignedToId: userId, ...(organizationId ? { organizationId } : {}) },
         _count: { _all: true },
       }),
       db.task.count({
         where: {
           assignedToId: userId,
+          ...(organizationId ? { organizationId } : {}),
           dueDate: { lt: new Date() },
           status: { notIn: [TaskStatus.COMPLETED, TaskStatus.CANCELLED] },
         },
       }),
       db.callFollowUp.count({
-        where: { assignedToId: userId, completedAt: null },
+        where: {
+          assignedToId: userId,
+          completedAt: null,
+          deletedAt: null,
+          isArchived: false,
+          ...(organizationId ? { lead: { organizationId, deletedAt: null, isArchived: false } } : {}),
+        },
       }),
       db.callLead.count({
         where: {
           assignedToId: userId,
+          ...(organizationId ? { organizationId } : {}),
+          deletedAt: null,
+          isArchived: false,
           status: {
             in: [
               CallLeadStatus.NEW,

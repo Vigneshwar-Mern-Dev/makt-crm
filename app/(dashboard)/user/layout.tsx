@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { requireRole } from "@/app/lib/session";
+import { db } from "@/app/lib/db";
+import { requireOrgUser } from "@/app/lib/org-session";
 import { getUserWorkloadSummary } from "@/app/lib/user-workload";
 import { UserShell } from "./components/user-shell";
 
@@ -10,11 +11,19 @@ export default async function UserLayout({
 }: Readonly<{
   children: ReactNode;
 }>) {
-  const user = await requireRole("USER");
-  const { data: workload } = await getUserWorkloadSummary(user.id);
+  const { user, org } = await requireOrgUser();
+  const [{ data: workload }, member] = await Promise.all([
+    getUserWorkloadSummary(user.id, org.id),
+    db.orgMember.findFirst({
+      where: { userId: user.id, organizationId: org.id },
+      select: { availabilityStatus: true },
+    }),
+  ]);
 
   return (
     <UserShell
+      availabilityStatus={member?.availabilityStatus ?? "ONLINE"}
+      org={{ name: org.name, slug: org.slug }}
       user={user}
       workload={{
         callFollowups: workload.callFollowups,

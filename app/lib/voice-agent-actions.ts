@@ -24,8 +24,21 @@ function nowIstIso(): string {
   return `${ist.toISOString().slice(0, 19)}+05:30`;
 }
 
+export async function isVoiceAgentEnabledForOrg(
+  org: { id: string; slug: string },
+  user?: { isSuperAdmin?: boolean },
+): Promise<boolean> {
+  if (user?.isSuperAdmin) return true;
+  const configuredOrgId = (process.env.VOICE_AGENT_ORG_ID || "").trim();
+  if (configuredOrgId) return org.id === configuredOrgId;
+  return org.slug === "makt-solutions-pvt-ltd";
+}
+
 export async function toggleVoiceAgentSchedulerAction(action: "start" | "stop") {
-  await requireOrgRole("ADMIN");
+  const { user, org } = await requireOrgRole("ADMIN");
+  if (!(await isVoiceAgentEnabledForOrg(org, user))) {
+    return { error: "Voice Agent is not enabled for your organization." };
+  }
   const res = await setVoiceAgentScheduler(action);
   revalidatePath("/admin/voice-agent");
   if (!res.ok) {
@@ -35,7 +48,10 @@ export async function toggleVoiceAgentSchedulerAction(action: "start" | "stop") 
 }
 
 export async function syncCrmLeadsToVoiceAgentAction(limit = 50) {
-  const { org } = await requireOrgRole("ADMIN");
+  const { user, org } = await requireOrgRole("ADMIN");
+  if (!(await isVoiceAgentEnabledForOrg(org, user))) {
+    return { error: "Voice Agent is not enabled for your organization." };
+  }
 
   const leads = await db.callLead.findMany({
     where: {
@@ -80,6 +96,9 @@ export async function triggerPriorityVoiceCallAction(data: {
   callLeadId?: string;
 }) {
   const { user, org } = await requireOrgUser();
+  if (!(await isVoiceAgentEnabledForOrg(org, user))) {
+    return { error: "Voice Agent is not enabled for your organization." };
+  }
   const mobile = toE164India(data.phone);
   if (!mobile) {
     return { error: "Enter a valid 10-digit or E.164 mobile number." };
@@ -97,21 +116,27 @@ export async function triggerPriorityVoiceCallAction(data: {
   }
 
   if (data.callLeadId) {
-    await db.callActivity
-      .create({
-        data: {
-          leadId: data.callLeadId,
-          userId: user.id,
-          actionType: "NOTE_ADDED",
-          description: `[AI Voice Agent Queued] Priority AI call queued by ${user.username} (${res.data.unique_id})`,
-          metadata: {
-            organizationId: org.id,
-            voiceAgentUniqueId: res.data.unique_id,
-            dispatchStatus: res.data.dispatch_status,
+    const ownedLead = await db.callLead.findFirst({
+      where: { id: data.callLeadId, organizationId: org.id },
+      select: { id: true },
+    });
+    if (ownedLead) {
+      await db.callActivity
+        .create({
+          data: {
+            leadId: ownedLead.id,
+            userId: user.id,
+            actionType: "NOTE_ADDED",
+            description: `[AI Voice Agent Queued] Priority AI call queued by ${user.username} (${res.data.unique_id})`,
+            metadata: {
+              organizationId: org.id,
+              voiceAgentUniqueId: res.data.unique_id,
+              dispatchStatus: res.data.dispatch_status,
+            },
           },
-        },
-      })
-      .catch(() => {});
+        })
+        .catch(() => {});
+    }
   }
 
   revalidatePath("/admin/voice-agent");
@@ -125,6 +150,9 @@ export async function triggerPriorityVoiceCallAction(data: {
 
 export async function syncVoiceAgentResultsToCrmAction() {
   const { user, org } = await requireOrgRole("ADMIN");
+  if (!(await isVoiceAgentEnabledForOrg(org, user))) {
+    return { error: "Voice Agent is not enabled for your organization." };
+  }
   const res = await fetchVoiceAgentCallResults(50);
   if (!res.ok) {
     return { error: res.error };

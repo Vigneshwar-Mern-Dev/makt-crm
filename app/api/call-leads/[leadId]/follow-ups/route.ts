@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/app/lib/db";
-import { requireUser } from "@/app/lib/session";
+import { hasMinRole, requireOrgApiUser } from "@/app/lib/org-session";
 
 type RouteContext = {
   params: Promise<{
@@ -19,7 +19,7 @@ function parseDueAt(value: unknown) {
 }
 
 export async function POST(request: NextRequest, context: RouteContext) {
-  const user = await requireUser();
+  const { user, org, orgRole } = await requireOrgApiUser();
   const { leadId } = await context.params;
   const body = (await request.json().catch(() => ({}))) as {
     dueAt?: unknown;
@@ -32,14 +32,14 @@ export async function POST(request: NextRequest, context: RouteContext) {
     typeof body.assignedToId === "string" && body.assignedToId.trim()
       ? body.assignedToId.trim()
       : user.id;
-  const assignedToId = user.role === "ADMIN" ? requestedAssigneeId : user.id;
+  const assignedToId = hasMinRole(orgRole, "ADMIN") ? requestedAssigneeId : user.id;
 
   if (!dueAt) {
     return NextResponse.json({ error: "A valid dueAt ISO date is required." }, { status: 400 });
   }
 
   const lead = await db.callLead.findFirst({
-    where: { id: leadId, deletedAt: null, isArchived: false },
+    where: { id: leadId, organizationId: org.id, deletedAt: null, isArchived: false },
     select: { id: true, assignedToId: true },
   });
 
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: "Call lead not found." }, { status: 404 });
   }
 
-  if (user.role !== "ADMIN" && lead.assignedToId !== user.id) {
+  if (!hasMinRole(orgRole, "ADMIN") && lead.assignedToId !== user.id) {
     return NextResponse.json(
       { error: "Unauthorized. Claim or assign this call lead first." },
       { status: 403 },
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   }
 
   const assignee = await db.user.findFirst({
-    where: { id: assignedToId, isActive: true },
+    where: { id: assignedToId, organizationId: org.id, isActive: true },
     select: { id: true, username: true },
   });
 

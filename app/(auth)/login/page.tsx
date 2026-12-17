@@ -7,12 +7,15 @@ type LoginPageProps = {
   searchParams: Promise<{
     created?: string;
     error?: string;
+    redirect?: string;
+    from?: string;
   }>;
 };
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const { created, error } = await searchParams;
+  const { created, error, redirect: redirectTo, from } = await searchParams;
   const wasCreated = created === "1";
+  const nextPath = redirectTo || from || "";
 
   return (
     <main className="min-h-screen bg-[#03090e] font-sans text-neutral-100 antialiased selection:bg-cyan-500 selection:text-black">
@@ -102,6 +105,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
             {/* Form Section */}
             <form action={loginAction} className="space-y-5">
+              {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
               <div>
                 <label
                   className="mb-2 block text-xs font-semibold tracking-wider uppercase text-neutral-400"
@@ -136,6 +140,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               <div className="pt-2">
                 <AuthSubmitButton idleText="Sign In to Dashboard" pendingText="Signing in..." />
               </div>
+
+              <p className="text-center text-xs text-neutral-400">
+                New company?{" "}
+                <Link href="/register" className="font-semibold text-cyan-400 hover:text-cyan-300">
+                  Create your organization
+                </Link>
+              </p>
             </form>
 
             {/* Account Creation Success Banner */}

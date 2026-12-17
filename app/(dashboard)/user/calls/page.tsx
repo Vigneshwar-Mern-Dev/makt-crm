@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/app/lib/db";
-import { requireRole } from "@/app/lib/session";
+import { requireOrgUser } from "@/app/lib/org-session";
 
 function formatDate(value: Date | string | null) {
   if (!value) return "--";
@@ -25,30 +25,39 @@ function StatCard({ label, value, detail }: { label: string; value: number; deta
 }
 
 export default async function UserCallCenterOverviewPage() {
-  const user = await requireRole("USER");
+  const { user, org } = await requireOrgUser();
   const actionableStatuses = ["NEW", "CONTACTED", "FOLLOW_UP", "INTERESTED", "NO_RESPONSE"] as const;
 
   const [assignedCount, openLeadCount, followUpCount, recentLeads] = await Promise.all([
     db.callLead.count({
       where: {
+        organizationId: org.id,
+        deletedAt: null,
+        isArchived: false,
         assignedToId: user.id,
         status: { in: [...actionableStatuses] },
       },
     }),
     db.callSession.count({
       where: {
+        organizationId: org.id,
+        deletedAt: null,
+        isArchived: false,
         status: "MISSED",
-        lead: { assignedToId: user.id, status: { in: [...actionableStatuses] } },
+        lead: { organizationId: org.id, deletedAt: null, isArchived: false, assignedToId: user.id, status: { in: [...actionableStatuses] } },
       },
     }),
     db.callLead.count({
       where: {
+        organizationId: org.id,
+        deletedAt: null,
+        isArchived: false,
         assignedToId: user.id,
         OR: [{ status: "FOLLOW_UP" }, { nextFollowUpAt: { not: null } }],
       },
     }),
     db.callLead.findMany({
-      where: { assignedToId: user.id },
+      where: { organizationId: org.id, deletedAt: null, isArchived: false, assignedToId: user.id },
       orderBy: { updatedAt: "desc" },
       take: 6,
       select: {

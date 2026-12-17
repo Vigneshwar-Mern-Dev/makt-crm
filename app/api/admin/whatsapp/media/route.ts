@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
-import { requireOrgUser } from "@/app/lib/org-session";
+import { requireOrgApiRole } from "@/app/lib/org-session";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +14,7 @@ const MEDIA_TARGETS: Record<string, { filename: string; ext: string; mimePrefix:
 
 export async function POST(req: NextRequest) {
   try {
-    await requireOrgUser();
+    const { org } = await requireOrgApiRole("ADMIN");
 
     const formData = await req.formData();
     const kind = String(formData.get("kind") || "").trim();
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const mediaDir = path.join(process.cwd(), "public", "media");
+    const mediaDir = path.join(process.cwd(), "public", "media", org.id);
     fs.mkdirSync(mediaDir, { recursive: true });
     const destPath = path.join(mediaDir, target.filename);
     const buffer = Buffer.from(await file.arrayBuffer());
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
       kind,
       filename: target.filename,
       sizeBytes: buffer.length,
-      url: `/media/${target.filename}`,
+      url: `/media/${org.id}/${target.filename}`,
       updatedAt: new Date().toISOString(),
     });
   } catch (err) {

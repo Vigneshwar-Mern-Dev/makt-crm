@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/app/lib/db";
-import { requireUser } from "@/app/lib/session";
+import { requireOrgApiUser } from "@/app/lib/org-session";
 
 type RouteContext = {
   params: Promise<{
@@ -9,15 +9,16 @@ type RouteContext = {
 };
 
 export async function POST(_request: Request, context: RouteContext) {
-  const user = await requireUser();
+  const { user, org } = await requireOrgApiUser();
   const { callSessionId } = await context.params;
 
   const session = await db.callSession.findFirst({
     where: {
       id: callSessionId,
+      organizationId: org.id,
       deletedAt: null,
       isArchived: false,
-      lead: { is: { deletedAt: null, isArchived: false } },
+      lead: { is: { organizationId: org.id, deletedAt: null, isArchived: false } },
     },
     select: { id: true, leadId: true, assignedToId: true },
   });
@@ -49,7 +50,7 @@ export async function POST(_request: Request, context: RouteContext) {
     }
 
     const leadUpdated = await tx.callLead.updateMany({
-      where: { id: session.leadId, deletedAt: null, isArchived: false },
+      where: { id: session.leadId, organizationId: org.id, deletedAt: null, isArchived: false },
       data: { assignedToId: user.id },
     });
 

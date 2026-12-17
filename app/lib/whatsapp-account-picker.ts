@@ -126,6 +126,7 @@ function isAccountEligible(account: EligibleAccount): { eligible: boolean; reaso
  */
 export async function pickWhatsAppAccount(
   leadPhone: string,
+  organizationId?: string | null,
 ): Promise<PickerResult | null> {
   leadPhone = normalizeWhatsAppE164(leadPhone);
   const now = new Date();
@@ -135,13 +136,18 @@ export async function pickWhatsAppAccount(
 
   // Look up the existing lead to check preferredAccountId
   const existingLead = await db.whatsAppLead.findFirst({
-    where: { phone: leadPhone, deletedAt: null },
+    where: {
+      phone: leadPhone,
+      deletedAt: null,
+      ...(organizationId ? { organizationId } : {}),
+    },
     orderBy: { createdAt: "asc" },
     select: { id: true, preferredAccountId: true },
   });
 
   // Fetch all non-deleted accounts with their capacity stats
   const allAccounts = await db.whatsAppAccount.findMany({
+    where: organizationId ? { organizationId } : undefined,
     select: {
       id: true,
       label: true,
@@ -305,6 +311,7 @@ export async function pickWhatsAppAccount(
 export async function pickWhatsAppAccountForCall(
   companyPhoneId: string,
   leadPhone: string,
+  organizationId?: string | null,
 ): Promise<PickerResult | null> {
   leadPhone = normalizeWhatsAppE164(leadPhone);
   const companyPhone = await db.companyPhone.findUnique({
@@ -313,6 +320,7 @@ export async function pickWhatsAppAccountForCall(
       label: true,
       isActive: true,
       lastSeenAt: true,
+      organizationId: true,
       whatsappAccount: {
         select: {
           id: true,
@@ -324,6 +332,7 @@ export async function pickWhatsAppAccountForCall(
     },
   });
 
+  const scopedOrgId = organizationId ?? companyPhone?.organizationId ?? undefined;
   const mapped = companyPhone?.whatsappAccount;
   if (mapped) {
     const isDegraded =
@@ -335,7 +344,7 @@ export async function pickWhatsAppAccountForCall(
       console.warn(
         `[circuit-breaker] Mapped account "${mapped.label}" is degraded (${mapped.status}, autoReply=${mapped.autoReplyEnabled}). Triggering dynamic failover to alternative healthy account...`,
       );
-      const fallback = await pickWhatsAppAccount(leadPhone);
+      const fallback = await pickWhatsAppAccount(leadPhone, scopedOrgId);
       if (fallback) {
         return {
           ...fallback,
@@ -353,7 +362,11 @@ export async function pickWhatsAppAccountForCall(
         data: { lastAssignedAt: now },
       }),
       db.whatsAppLead.updateMany({
-        where: { phone: leadPhone, deletedAt: null },
+        where: {
+          phone: leadPhone,
+          deletedAt: null,
+          ...(scopedOrgId ? { organizationId: scopedOrgId } : {}),
+        },
         data: { preferredAccountId: mapped.id },
       }),
     ]);
@@ -376,11 +389,15 @@ export async function pickWhatsAppAccountForCall(
     };
   }
 
-  const healthy = await pickWhatsAppAccount(leadPhone);
+  const healthy = await pickWhatsAppAccount(leadPhone, scopedOrgId);
   if (healthy) return healthy;
 
   const existingLead = await db.whatsAppLead.findFirst({
-    where: { phone: leadPhone, deletedAt: null },
+    where: {
+      phone: leadPhone,
+      deletedAt: null,
+      ...(scopedOrgId ? { organizationId: scopedOrgId } : {}),
+    },
     orderBy: { createdAt: "asc" },
     select: { preferredAccountId: true },
   });
@@ -389,6 +406,7 @@ export async function pickWhatsAppAccountForCall(
     where: {
       autoReplyEnabled: true,
       status: { notIn: ["PAUSED", "ERROR"] },
+      ...(scopedOrgId ? { organizationId: scopedOrgId } : {}),
     },
     select: { id: true, label: true, lastAssignedAt: true, createdAt: true },
   });
