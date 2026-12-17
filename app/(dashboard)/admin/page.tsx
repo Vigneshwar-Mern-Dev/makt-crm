@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db } from "@/app/lib/db";
 import { requireOrgUser } from "@/app/lib/org-session";
 import { CallLeadStatus, TaskStatus, WhatsAppLeadStatus } from "@/app/lib/prisma-enums";
+import { OnboardingWelcomeModal } from "./components/onboarding-welcome-modal";
 
 export const dynamic = "force-dynamic";
 
@@ -181,10 +182,17 @@ export default async function AdminDashboard() {
               <h2 className="mt-2 text-xl font-bold text-white">Complete your {org.name} Workspace Setup</h2>
               <p className="text-xs text-slate-400 mt-1">Get your telecalling, automated WhatsApp drip, and team workflow operational in a few steps.</p>
             </div>
+            <OnboardingWelcomeModal
+              isSetupIncomplete={isSetupIncomplete}
+              orgName={org.name}
+              orgSlug={org.slug}
+              phoneCount={data.phoneCount}
+              waConnectedCount={data.waAccountCount}
+            />
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Link
-              href="/admin/settings/developer"
+              href="/admin/calls/phones"
               className={`rounded-xl border p-4 transition-all hover:scale-[1.02] ${
                 data.phoneCount > 0 ? "border-emerald-500/30 bg-emerald-500/10" : "border-white/10 bg-white/[0.02] hover:border-cyan-400/30"
               }`}
@@ -202,7 +210,7 @@ export default async function AdminDashboard() {
             </Link>
 
             <Link
-              href="/admin/whatsapp/settings"
+              href="/admin/whatsapp"
               className={`rounded-xl border p-4 transition-all hover:scale-[1.02] ${
                 data.waAccountCount > 0 ? "border-emerald-500/30 bg-emerald-500/10" : "border-white/10 bg-white/[0.02] hover:border-emerald-400/30"
               }`}
