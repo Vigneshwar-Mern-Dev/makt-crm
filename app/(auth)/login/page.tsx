@@ -81,6 +81,17 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <div className="absolute inset-0 block lg:hidden opacity-30 bg-[radial-gradient(circle_at_center,rgba(20,184,166,0.08),transparent_70%)]" />
 
           <div className="relative w-full max-w-md">
+            <div className="mb-6 flex items-center justify-between lg:hidden">
+              <Link href="/" className="flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
+                <span className="text-xs font-black uppercase tracking-[0.3em] text-neutral-300">
+                  MAKT
+                </span>
+              </Link>
+              <Link href="/register" className="text-xs font-semibold text-cyan-400 hover:text-cyan-300">
+                Create Organization →
+              </Link>
+            </div>
             
             {/* Context Notice / Welcome Text */}
             <div className="mb-8">
@@ -91,7 +102,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                 Sign In
               </h2>
               <p className="mt-2 text-sm text-slate-400">
-                To request credentials or gain platform access, please contact your CRM administrator.
+                Sign in to your organization workspace or create a new workspace below.
               </p>
             </div>
 
@@ -120,20 +131,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                   placeholder="name@example.com"
                   autoComplete="username"
                   required
-                  className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 text-sm text-white outline-none transition-all duration-200 placeholder:text-neutral-600 focus:border-cyan-500/50 focus:bg-white/[0.06] focus:ring-4 focus:ring-cyan-500/10"
+                  className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 text-base sm:text-sm text-white outline-none transition-all duration-200 placeholder:text-neutral-600 focus:border-cyan-500/50 focus:bg-white/[0.06] focus:ring-4 focus:ring-cyan-500/10"
                 />
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="block text-xs font-semibold tracking-wider uppercase text-neutral-400">
-                    Password
-                  </label>
-                </div>
-                {/* NOTE: Ensure that your custom <PasswordField /> component uses 
-                  text-white, transparent background (`bg-white/[0.03]`), and appropriate borders 
-                  to match the Username input above instead of rendering a default white input.
-                */}
                 <PasswordField autoComplete="current-password" />
               </div>
 

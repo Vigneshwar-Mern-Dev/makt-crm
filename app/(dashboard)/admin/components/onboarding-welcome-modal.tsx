@@ -84,9 +84,18 @@ export function OnboardingWelcomeModal({
           border: none;
           padding: 0;
           max-width: 40rem;
-          width: calc(100% - 2rem);
+          width: calc(100% - 1.5rem);
+          max-height: calc(100dvh - 2rem);
           margin: auto;
-          overflow: visible;
+          overflow-y: auto;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .onboarding-card-enter {
+            animation: none !important;
+          }
+          .onboarding-card-flip {
+            transition: none !important;
+          }
         }
         dialog.onboarding-dialog::backdrop {
           background: rgba(2, 6, 23, 0.78);
@@ -130,16 +139,16 @@ export function OnboardingWelcomeModal({
         className="onboarding-dialog"
       >
         <div
-          className={`onboarding-card-enter onboarding-card-flip relative rounded-2xl border border-cyan-400/30 bg-[#0b1220] p-6 text-slate-100 shadow-[0_25px_80px_rgba(6,182,212,0.22)] md:p-7 ${
+          className={`onboarding-card-enter onboarding-card-flip relative rounded-2xl border border-cyan-400/30 bg-[#0b1220] p-4 text-slate-100 shadow-[0_25px_80px_rgba(6,182,212,0.22)] sm:p-6 md:p-7 ${
             flipping ? "onboarding-card-flipping" : ""
           }`}
         >
           {/* Celebration Header */}
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="inline-flex max-w-full items-center gap-2 truncate rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
                 <span>🎉</span>
-                <span>Welcome to {orgName}</span>
+                <span className="truncate">Welcome to {orgName}</span>
               </div>
               <h1 id="onboarding-modal-title" className="mt-3 text-xl font-extrabold text-white md:text-2xl">
                 {step === 1
@@ -157,14 +166,14 @@ export function OnboardingWelcomeModal({
               type="button"
               onClick={closeModal}
               aria-label="Close setup guide"
-              className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-bold text-slate-300 transition hover:bg-white/10"
+              className="shrink-0 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-bold text-slate-300 transition hover:bg-white/10"
             >
               ✕
             </button>
           </div>
 
           {/* Step Indicator Pills */}
-          <div className="mt-4 flex items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => switchStep(1)}
@@ -232,15 +241,15 @@ export function OnboardingWelcomeModal({
                 </li>
               </ol>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
                 <Link
                   href="/admin/calls/phones"
                   onClick={closeModal}
-                  className="inline-flex h-10 items-center rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-bold text-white transition hover:bg-white/10"
+                  className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-white/15 bg-white/5 px-4 text-xs font-bold text-white transition hover:bg-white/10 sm:w-auto"
                 >
                   Open Company Phones →
                 </Link>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center justify-end gap-2">
                   <button
                     type="button"
                     onClick={closeModal}

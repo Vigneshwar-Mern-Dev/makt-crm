@@ -165,7 +165,7 @@ export function AdminShell({ children, user, org, orgRole, availabilityStatus }:
   const whatsAppCenter = navItems.find((item) => item.href === "/admin/whatsapp");
 
   return (
-    <main className="h-screen overflow-hidden bg-[#07090d] text-white">
+    <main className="h-dvh overflow-hidden bg-[#07090d] text-white">
       <div className="flex h-full min-h-0">
         <aside className="hidden h-full w-72 shrink-0 overflow-y-auto border-r border-white/10 bg-[#0a0d13] p-5 lg:flex lg:flex-col">
           <Link className="mb-8 flex items-center gap-3" href="/admin">
@@ -287,37 +287,53 @@ export function AdminShell({ children, user, org, orgRole, availabilityStatus }:
         </aside>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <header className="z-20 shrink-0 border-b border-white/10 bg-[#07090d]/85 px-5 py-4 backdrop-blur md:px-8">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-cyan-200">
-                  Admin
+          <header className="z-20 shrink-0 border-b border-white/10 bg-[#07090d]/85 px-4 py-3 sm:px-5 sm:py-4 backdrop-blur md:px-8">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold uppercase tracking-[0.24em] text-cyan-200">
+                  {org?.name || "Admin"}
                 </p>
-                <p className="mt-1 text-sm text-slate-400">
+                <p className="mt-1 hidden text-sm text-slate-400 sm:block">
                   Control users, activity, and platform settings.
                 </p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                 <ThemeToggle />
                 <AgentAvailabilityPill initialStatus={availabilityStatus || "ONLINE"} />
-                <div className="grid h-10 w-10 place-items-center rounded-lg border border-white/10 bg-white/10 text-sm font-bold lg:hidden">
-                  {initials}
-                </div>
+                <form action={logoutAction} className="lg:hidden">
+                  <button
+                    type="submit"
+                    className="inline-flex h-8 items-center rounded-full border border-white/15 bg-white/5 px-2.5 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+                  >
+                    Logout
+                  </button>
+                </form>
               </div>
             </div>
 
-            <nav className="mt-4 flex gap-2 overflow-x-auto lg:hidden">
+            <nav className="mt-3 flex gap-2 overflow-x-auto lg:hidden">
+              {user.isSuperAdmin ? (
+                <Link
+                  className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 text-xs font-bold text-amber-200"
+                  href="/super-admin"
+                >
+                  Super Admin
+                </Link>
+              ) : null}
               {navItems.map((item) => {
+                const isSettingsBlockedByMembers =
+                  item.href === "/admin/settings" && pathname.startsWith("/admin/settings/members");
                 const isActive =
-                  pathname === item.href ||
-                  (item.href !== "/admin" && pathname.startsWith(item.href));
+                  !isSettingsBlockedByMembers &&
+                  (pathname === item.href ||
+                    (item.href !== "/admin" && pathname.startsWith(item.href)));
 
                 return (
                   <Link
                     className={[
-                      "flex h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium",
+                      "flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-xs font-medium whitespace-nowrap",
                       isActive
-                        ? "bg-cyan-300 text-slate-950"
+                        ? "bg-cyan-300 text-slate-950 font-bold"
                         : "border border-white/10 text-slate-300",
                     ].join(" ")}
                     href={item.href}
@@ -329,6 +345,27 @@ export function AdminShell({ children, user, org, orgRole, availabilityStatus }:
                 );
               })}
             </nav>
+
+            {pathname.startsWith("/admin/settings") && !pathname.startsWith("/admin/settings/members") ? (
+              <nav className="mt-2.5 flex gap-2 overflow-x-auto lg:hidden">
+                {navItems
+                  .find((item) => item.href === "/admin/settings")
+                  ?.children?.map((child) => (
+                    <Link
+                      className={[
+                        "h-8 shrink-0 rounded-lg px-3 text-xs font-medium leading-8 whitespace-nowrap",
+                        pathname === child.href
+                          ? "bg-white/10 text-white"
+                          : "border border-white/10 text-slate-400",
+                      ].join(" ")}
+                      href={child.href}
+                      key={child.href}
+                    >
+                      {child.label}
+                    </Link>
+                  ))}
+              </nav>
+            ) : null}
 
             {pathname.startsWith("/admin/calls") ? (
               <nav className="mt-3 flex gap-2 overflow-x-auto lg:hidden">

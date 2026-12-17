@@ -690,7 +690,9 @@ export function CallLeadsPage({
       ) : null}
 
       <section className="overflow-hidden rounded-b-xl border border-white/10 bg-white/[0.02]">
-        <div className="grid grid-cols-[28px_0.95fr_36px_1.1fr_1.35fr_0.8fr_0.68fr_1.15fr_0.78fr_0.68fr] gap-2 border-b border-white/10 bg-white/[0.02] px-4 py-3 text-xs font-semibold text-slate-200">
+        <div className="overflow-x-auto">
+          <div className="min-w-[1080px]">
+            <div className="grid grid-cols-[28px_0.95fr_36px_1.1fr_1.35fr_0.8fr_0.68fr_1.15fr_0.78fr_0.68fr] gap-2 border-b border-white/10 bg-white/[0.02] px-4 py-3 text-xs font-semibold text-slate-200">
           <input checked={allVisibleLeadsSelected} className="rounded border-white/10 bg-black/40" onChange={(event) => selectAllVisible(event.target.checked)} type="checkbox" />
           <span>Date</span>
           <span className="text-center">Imp</span>
@@ -1137,6 +1139,8 @@ export function CallLeadsPage({
               No call leads match this queue or search.
             </div>
           ) : null}
+            </div>
+          </div>
         </div>
 
         <footer className="flex flex-col gap-3 border-t border-white/10 bg-black/20 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">

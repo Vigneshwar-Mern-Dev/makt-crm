@@ -166,7 +166,7 @@ export function UserShell({ children, user, org, availabilityStatus, workload }:
 
   return (
     <main
-      className={`h-screen overflow-hidden ${theme.page} text-white`}
+      className={`h-dvh overflow-hidden ${theme.page} text-white`}
       style={themeVars}
     >
       <div className="flex h-full min-h-0">
@@ -294,17 +294,17 @@ export function UserShell({ children, user, org, availabilityStatus, workload }:
         </aside>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <header className={`z-20 shrink-0 border-b border-white/10 ${theme.header} px-5 py-4 backdrop-blur md:px-8`}>
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--user-accent-text)]">
-                  Workspace
+          <header className={`z-20 shrink-0 border-b border-white/10 ${theme.header} px-4 py-3 sm:px-5 sm:py-4 backdrop-blur md:px-8`}>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold uppercase tracking-[0.24em] text-[var(--user-accent-text)]">
+                  {org?.name || "Workspace"}
                 </p>
-                <p className="mt-1 text-sm text-zinc-400">
+                <p className="mt-1 hidden text-sm text-zinc-400 sm:block">
                   Assigned tasks, lead work, and follow-up activity.
                 </p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                 <ThemeToggle />
                 <AgentAvailabilityPill
                   initialStatus={
@@ -313,9 +313,14 @@ export function UserShell({ children, user, org, availabilityStatus, workload }:
                       : "ONLINE"
                   }
                 />
-                <div className="grid h-10 w-10 place-items-center rounded-lg bg-[var(--user-accent)] text-sm font-bold text-[var(--user-active-text)] lg:hidden">
-                  {initials}
-                </div>
+                <form action={logoutAction} className="lg:hidden">
+                  <button
+                    type="submit"
+                    className="inline-flex h-8 items-center rounded-full border border-white/15 bg-white/5 px-2.5 text-xs font-semibold text-zinc-200 transition hover:bg-white/10"
+                  >
+                    Logout
+                  </button>
+                </form>
               </div>
             </div>
 

@@ -456,8 +456,8 @@ return (
       </div>
     )}
 
-    <section className="mt-4 grid gap-5 items-start">
-      <div className="rounded-lg border border-white/10 bg-white/[0.03] p-5 space-y-4">
+    <section className="mt-4 grid min-w-0 gap-5 items-start">
+      <div className="min-w-0 rounded-lg border border-white/10 bg-white/[0.03] p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-white">Incoming calls</h2>
@@ -576,7 +576,7 @@ return (
         </div>
       </div>
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.03] p-5">
+      <div className="min-w-0 rounded-lg border border-white/10 bg-white/[0.03] p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-bold text-white">WhatsApp Leads <span className="ml-1 text-sm font-normal text-slate-500">({total})</span></h2>
           <div className="flex flex-wrap items-center gap-2">

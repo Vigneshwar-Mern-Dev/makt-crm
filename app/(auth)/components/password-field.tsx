@@ -13,7 +13,7 @@ export function PasswordField({ autoComplete, minLength }: PasswordFieldProps) {
   return (
     <div>
       <label
-        className="mb-2 block text-sm font-medium text-slate-200"
+        className="mb-2 block text-xs font-semibold tracking-wider uppercase text-neutral-400"
         htmlFor="password"
       >
         Password
@@ -27,7 +27,7 @@ export function PasswordField({ autoComplete, minLength }: PasswordFieldProps) {
           autoComplete={autoComplete}
           minLength={minLength}
           required
-          className="h-12 w-full rounded-lg border border-white/10 bg-white/10 px-4 pr-12 text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-300 focus:bg-white/[0.14] focus:ring-4 focus:ring-cyan-300/10"
+          className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 pr-12 text-base sm:text-sm text-white outline-none transition placeholder:text-neutral-600 focus:border-cyan-500/50 focus:bg-white/[0.06] focus:ring-4 focus:ring-cyan-500/10"
         />
         <button
           type="button"

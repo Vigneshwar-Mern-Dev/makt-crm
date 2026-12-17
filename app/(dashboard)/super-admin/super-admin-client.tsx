@@ -221,7 +221,7 @@ export function SuperAdminClient({
   const showSection = (id: SectionTab) => activeTab === "overview" || activeTab === id;
 
   return (
-    <div className="h-screen overflow-hidden bg-[#07090d] text-slate-100">
+    <div className="h-dvh overflow-hidden bg-[#07090d] text-slate-100">
       <div className="flex h-full min-h-0">
         {/* Super Admin Left Side Panel */}
         <aside className="hidden h-full w-72 shrink-0 flex-col border-r border-white/10 bg-[#0b0e14] p-5 lg:flex">
@@ -280,13 +280,13 @@ export function SuperAdminClient({
 
         {/* Main Content */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <header className="z-20 shrink-0 border-b border-white/10 bg-[#07090d]/85 px-5 py-4 backdrop-blur md:px-8">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
+          <header className="z-20 shrink-0 border-b border-white/10 bg-[#07090d]/85 px-4 py-3 sm:px-5 sm:py-4 backdrop-blur md:px-8">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold uppercase tracking-[0.24em] text-amber-300">
                   Super Admin Console
                 </p>
-                <p className="mt-1 text-sm text-slate-400">
+                <p className="mt-1 hidden text-sm text-slate-400 sm:block">
                   Manage organization plans, billing modes, suspensions, deletions, and Voice AI access.
                 </p>
               </div>
@@ -568,9 +568,9 @@ export function SuperAdminClient({
                         key={phone.id}
                         className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 p-4"
                       >
-                        <div>
+                        <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <p className="font-semibold text-white">{phone.label}</p>
+                            <p className="truncate font-semibold text-white">{phone.label}</p>
                             <span
                               className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                                 phone.isActive
@@ -581,20 +581,20 @@ export function SuperAdminClient({
                               {phone.isActive ? "Active" : "Paused"}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-xs text-slate-400">
+                          <p suppressHydrationWarning className="mt-0.5 text-xs text-slate-400">
                             {phone.phoneNumber} · Org:{" "}
                             <span className="text-emerald-300">{phone.orgName ?? "Unassigned"}</span> · Last seen:{" "}
                             {formatShortDate(phone.lastSeenAt)}
                           </p>
                         </div>
 
-                        <form action={assignPhoneToOrgAction} className="flex flex-wrap items-center gap-2">
+                        <form action={assignPhoneToOrgAction} className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                           <input type="hidden" name="phoneId" value={phone.id} />
                           <input type="hidden" name="backfillUnlinked" value="false" />
                           <select
                             name="organizationId"
                             defaultValue={phone.organizationId ?? ""}
-                            className="h-9 rounded-lg border border-white/10 bg-[#0b0f17] px-3 text-xs text-white"
+                            className="h-9 w-full min-w-0 max-w-full rounded-lg border border-white/10 bg-[#0b0f17] px-3 text-xs text-white sm:w-auto"
                           >
                             <option value="" disabled>
                               Select Organization...
@@ -691,7 +691,7 @@ export function SuperAdminClient({
       {/* Plan, Billing Mode & Voice AI Modal */}
       {editingOrg && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0b1220] p-6 shadow-2xl">
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/15 bg-[#0b1220] p-5 sm:p-6 shadow-2xl">
             <h3 className="text-lg font-bold text-white">Plan &amp; Billing — {editingOrg.name}</h3>
             <p className="mt-1 text-xs text-slate-400">
               Configure subscription tier, billing mode, and Voice AI access.
@@ -761,7 +761,7 @@ export function SuperAdminClient({
       {/* Delete Organization Confirmation Modal */}
       {confirmDeleteOrg && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-rose-400/30 bg-[#0b1220] p-6 shadow-2xl">
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-rose-400/30 bg-[#0b1220] p-5 sm:p-6 shadow-2xl">
             <h3 className="text-lg font-bold text-rose-200">Delete {confirmDeleteOrg.name}?</h3>
             <p className="mt-2 text-xs leading-5 text-slate-300">
               This permanently removes <strong>{confirmDeleteOrg.name}</strong> along with its{" "}

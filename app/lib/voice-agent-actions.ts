@@ -27,7 +27,6 @@ function nowIstIso(): string {
 
 export async function isVoiceAgentEnabledForOrg(
   org: { id: string; slug: string },
-  _user?: { isSuperAdmin?: boolean },
 ): Promise<boolean> {
   const configuredOrgId = (process.env.VOICE_AGENT_ORG_ID || "").trim();
   if (configuredOrgId && org.id === configuredOrgId) return true;
@@ -36,8 +35,8 @@ export async function isVoiceAgentEnabledForOrg(
 }
 
 export async function toggleVoiceAgentSchedulerAction(action: "start" | "stop") {
-  const { user, org } = await requireOrgRole("ADMIN");
-  if (!(await isVoiceAgentEnabledForOrg(org, user))) {
+  const { org } = await requireOrgRole("ADMIN");
+  if (!(await isVoiceAgentEnabledForOrg(org))) {
     return { error: "Voice Agent is not enabled for your organization." };
   }
   const res = await setVoiceAgentScheduler(action);
@@ -49,8 +48,8 @@ export async function toggleVoiceAgentSchedulerAction(action: "start" | "stop") 
 }
 
 export async function syncCrmLeadsToVoiceAgentAction(limit = 50) {
-  const { user, org } = await requireOrgRole("ADMIN");
-  if (!(await isVoiceAgentEnabledForOrg(org, user))) {
+  const { org } = await requireOrgRole("ADMIN");
+  if (!(await isVoiceAgentEnabledForOrg(org))) {
     return { error: "Voice Agent is not enabled for your organization." };
   }
 
@@ -97,7 +96,7 @@ export async function triggerPriorityVoiceCallAction(data: {
   callLeadId?: string;
 }) {
   const { user, org } = await requireOrgUser();
-  if (!(await isVoiceAgentEnabledForOrg(org, user))) {
+  if (!(await isVoiceAgentEnabledForOrg(org))) {
     return { error: "Voice Agent is not enabled for your organization." };
   }
   const mobile = toE164India(data.phone);
@@ -151,7 +150,7 @@ export async function triggerPriorityVoiceCallAction(data: {
 
 export async function syncVoiceAgentResultsToCrmAction() {
   const { user, org } = await requireOrgRole("ADMIN");
-  if (!(await isVoiceAgentEnabledForOrg(org, user))) {
+  if (!(await isVoiceAgentEnabledForOrg(org))) {
     return { error: "Voice Agent is not enabled for your organization." };
   }
   const res = await fetchVoiceAgentCallResults(50);

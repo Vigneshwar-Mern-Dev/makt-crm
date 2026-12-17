@@ -101,30 +101,30 @@ export default function Home() {
             : "border-slate-200/90 bg-white/80 text-slate-900 shadow-xs",
         ].join(" ")}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3.5 sm:px-6 sm:py-4">
           {/* Brand Logo with Glow Badge */}
-          <Link href="/" className="group flex items-center gap-3">
+          <Link href="/" className="group flex shrink-0 items-center gap-2.5 sm:gap-3">
             <span
               className={[
-                "grid h-10 w-10 place-items-center rounded-xl text-sm font-black transition-transform duration-300 group-hover:scale-105",
+                "grid h-9 w-9 sm:h-10 sm:w-10 place-items-center rounded-xl text-xs sm:text-sm font-black transition-transform duration-300 group-hover:scale-105",
                 isDark ? "bg-cyan-400 text-slate-950 shadow-[0_0_20px_rgba(34,211,238,0.4)]" : "bg-cyan-600 text-white shadow-md shadow-cyan-600/30",
               ].join(" ")}
             >
               MA
             </span>
             <div className="flex flex-col">
-              <span className="flex items-center gap-1.5 text-base font-extrabold tracking-wider">
+              <span className="flex items-center gap-1.5 text-sm sm:text-base font-extrabold tracking-wider whitespace-nowrap">
                 MAKT
                 <span className="inline-block h-1.5 w-1.5 rounded-full bg-cyan-400 animate-pulse" />
               </span>
-              <span className={["text-[10px] font-semibold tracking-widest uppercase", isDark ? "text-slate-400" : "text-slate-500"].join(" ")}>
-                Enterprise CRM
+              <span className={["hidden sm:block text-[10px] font-semibold tracking-widest uppercase whitespace-nowrap", isDark ? "text-slate-400" : "text-slate-500"].join(" ")}>
+                Multi-Tenant CRM
               </span>
             </div>
           </Link>
 
           {/* Navigation Links (Desktop) */}
-          <div className="hidden md:flex items-center gap-8 text-xs font-semibold tracking-wide uppercase">
+          <div className="hidden md:flex items-center gap-7 text-xs font-semibold tracking-wide uppercase">
             <a href="#features" className={["transition", isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-950"].join(" ")}>
               Features
             </a>
@@ -132,15 +132,15 @@ export default function Home() {
               Architecture
             </a>
             <a href="#metrics" className={["transition", isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-950"].join(" ")}>
-              SLO Metrics
+              Performance
             </a>
-            <a href="#workflow" className={["transition", isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-950"].join(" ")}>
-              Workflow
+            <a href="#pricing" className={["transition", isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-950"].join(" ")}>
+              Pricing
             </a>
           </div>
 
           {/* Right Action Hub: Theme Switcher & Login */}
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {/* Theme Toggle Button */}
             <button
               onClick={toggleTheme}
@@ -170,7 +170,7 @@ export default function Home() {
             <Link
               href="/login"
               className={[
-                "flex h-9 items-center gap-2 rounded-xl px-3.5 text-xs font-semibold tracking-wide transition-all duration-300",
+                "flex h-9 shrink-0 whitespace-nowrap items-center gap-2 rounded-xl px-2.5 sm:px-3.5 text-xs font-semibold tracking-wide transition-all duration-300",
                 isDark
                   ? "text-slate-300 hover:text-white hover:bg-white/5"
                   : "text-slate-700 hover:text-slate-950 hover:bg-slate-100",
@@ -182,7 +182,7 @@ export default function Home() {
             <Link
               href="/register"
               className={[
-                "flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold tracking-wide transition-all duration-300 shadow-sm",
+                "flex h-9 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl px-3 sm:px-4 text-xs font-bold tracking-wide transition-all duration-300 shadow-sm",
                 isDark
                   ? "bg-cyan-400 text-slate-950 hover:bg-cyan-300 hover:shadow-[0_0_20px_rgba(34,211,238,0.4)]"
                   : "bg-cyan-600 text-white hover:bg-cyan-500 hover:shadow-md",
@@ -198,23 +198,23 @@ export default function Home() {
       </motion.nav>
 
       {/* Hero Section */}
-      <section className="relative mx-auto flex max-w-7xl flex-col items-center px-6 pb-20 pt-16 text-center md:pt-24 lg:pt-28">
+      <section className="relative mx-auto flex max-w-7xl flex-col items-center px-4 pb-16 pt-10 text-center sm:px-6 sm:pb-20 sm:pt-16 md:pt-24 lg:pt-28">
         {/* Status Pill Badge */}
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
           className={[
-            "mb-8 inline-flex items-center gap-2.5 rounded-full border px-4 py-1.5 text-xs font-semibold backdrop-blur-xl transition-colors",
+            "mb-6 sm:mb-8 inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold backdrop-blur-xl transition-colors",
             isDark
               ? "border-cyan-400/30 bg-cyan-400/10 text-cyan-200"
               : "border-cyan-600/30 bg-cyan-50 text-cyan-800",
           ].join(" ")}
         >
           <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>Next-Gen Telecalling & WhatsApp AI CRM</span>
-          <span className={["rounded-full px-2 py-0.5 text-[10px] font-bold uppercase", isDark ? "bg-white/10 text-white" : "bg-cyan-200/60 text-cyan-900"].join(" ")}>
-            v2.4 Ready
+          <span>Next-Gen Telecalling, WhatsApp &amp; Voice AI CRM</span>
+          <span className={["whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold uppercase", isDark ? "bg-white/10 text-white" : "bg-cyan-200/60 text-cyan-900"].join(" ")}>
+            SaaS v4.1
           </span>
         </motion.div>
 
@@ -223,7 +223,7 @@ export default function Home() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.1 }}
-          className="max-w-5xl text-5xl font-black tracking-tight leading-[1.08] sm:text-6xl md:text-7xl lg:text-8xl"
+          className="max-w-5xl text-[2.125rem] font-black tracking-tight leading-[1.12] sm:text-5xl md:text-7xl lg:text-8xl"
         >
           <span>Intelligent Telecalling &</span>{" "}
           <span
@@ -244,12 +244,12 @@ export default function Home() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
           className={[
-            "mt-8 max-w-3xl text-lg font-normal leading-relaxed md:text-xl",
+            "mt-6 sm:mt-8 max-w-3xl text-base font-normal leading-relaxed sm:text-lg md:text-xl",
             isDark ? "text-slate-300" : "text-slate-600",
           ].join(" ")}
         >
-          MAKT empowers high-velocity telecalling teams with real-time Android call tracking,
-          bilingual Tamil & English auto-reply bots, anti-ban SpinTax broadcast queues, and 1-click Google Sheets sync.
+          MAKT empowers high-velocity sales teams with real-time Android call tracking,
+          5-language WhatsApp auto-reply bots (Tamil, English, Hindi, Kannada &amp; Telugu), AI Voice Agent handoff, and 1-click Google Sheets sync.
         </motion.p>
 
         {/* CTA Group */}
@@ -257,12 +257,12 @@ export default function Home() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.3 }}
-          className="mt-12 flex flex-wrap items-center justify-center gap-4"
+          className="mt-8 sm:mt-12 flex w-full sm:w-auto flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4"
         >
           <Link
             href="/register"
             className={[
-              "group flex h-13 items-center gap-3 rounded-2xl px-8 text-base font-bold shadow-lg transition-all duration-300 hover:scale-105",
+              "group flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center gap-3 rounded-2xl px-6 sm:px-8 text-sm sm:text-base font-bold shadow-lg transition-all duration-300 hover:scale-105",
               isDark
                 ? "bg-cyan-400 text-slate-950 shadow-cyan-400/25 hover:bg-cyan-300"
                 : "bg-cyan-600 text-white shadow-cyan-600/30 hover:bg-cyan-500",
@@ -283,7 +283,7 @@ export default function Home() {
           <Link
             href="/login"
             className={[
-              "flex h-13 items-center gap-2 rounded-2xl border px-8 text-base font-semibold backdrop-blur-xl transition-all duration-300 hover:scale-105",
+              "flex h-12 sm:h-13 w-full sm:w-auto items-center justify-center gap-2 rounded-2xl border px-6 sm:px-8 text-sm sm:text-base font-semibold backdrop-blur-xl transition-all duration-300 hover:scale-105",
               isDark
                 ? "border-white/15 bg-white/5 text-white hover:border-white/30 hover:bg-white/10"
                 : "border-slate-300 bg-white text-slate-800 shadow-xs hover:border-slate-400 hover:bg-slate-50",
@@ -298,53 +298,53 @@ export default function Home() {
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.4 }}
-          className="mt-16 w-full max-w-4xl"
+          className="mt-12 sm:mt-16 w-full max-w-4xl"
         >
           <div
             className={[
-              "relative overflow-hidden rounded-3xl border p-6 text-left shadow-2xl backdrop-blur-2xl transition-all",
+              "relative overflow-hidden rounded-2xl sm:rounded-3xl border p-4 sm:p-6 text-left shadow-2xl backdrop-blur-2xl transition-all",
               isDark
                 ? "border-white/10 bg-[#0c121e]/80 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7)]"
                 : "border-slate-200 bg-white/95 shadow-xl shadow-slate-200/50",
             ].join(" ")}
           >
             {/* Top Toolbar */}
-            <div className="flex items-center justify-between border-b pb-4 mb-5 border-white/10">
-              <div className="flex items-center gap-2">
-                <span className="h-3 w-3 rounded-full bg-rose-500" />
-                <span className="h-3 w-3 rounded-full bg-amber-500" />
-                <span className="h-3 w-3 rounded-full bg-emerald-500" />
-                <span className={["ml-3 text-xs font-mono font-medium", isDark ? "text-slate-400" : "text-slate-500"].join(" ")}>
+            <div className={["mb-4 sm:mb-5 flex flex-wrap items-center justify-between gap-2 border-b pb-3 sm:pb-4", isDark ? "border-white/10" : "border-slate-200"].join(" ")}>
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="h-3 w-3 shrink-0 rounded-full bg-rose-500" />
+                <span className="h-3 w-3 shrink-0 rounded-full bg-amber-500" />
+                <span className="h-3 w-3 shrink-0 rounded-full bg-emerald-500" />
+                <span className={["ml-2 truncate text-xs font-mono font-medium", isDark ? "text-slate-400" : "text-slate-500"].join(" ")}>
                   crm-live-hud: telecalling-node-active
                 </span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
-                <span className="text-xs font-bold text-emerald-400 uppercase tracking-widest">
+                <span className="text-xs font-bold text-emerald-400 uppercase tracking-widest whitespace-nowrap">
                   Live Stream
                 </span>
               </div>
             </div>
 
             {/* Simulated Live Call Card */}
-            <div className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
+            <div className="grid min-w-0 gap-4 md:grid-cols-[1.4fr_1fr]">
               <div
                 className={[
-                  "rounded-2xl border p-5 transition-all",
+                  "min-w-0 rounded-2xl border p-4 sm:p-5 transition-all",
                   isDark
                     ? "border-emerald-500/30 bg-emerald-950/20 shadow-[0_0_25px_rgba(16,185,129,0.1)]"
                     : "border-emerald-300 bg-emerald-50/70",
                 ].join(" ")}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-emerald-400">
                     Live Ringing Call
                   </span>
-                  <span className="font-mono text-xs font-bold text-emerald-400 animate-pulse">
+                  <span className="font-mono text-xs font-bold text-emerald-400 animate-pulse whitespace-nowrap">
                     00:08s Ringing
                   </span>
                 </div>
-                <h2 className={["mt-3 text-xl font-black", isDark ? "text-white" : "text-slate-900"].join(" ")}>
+                <h2 className={["mt-3 text-lg sm:text-xl font-black", isDark ? "text-white" : "text-slate-900"].join(" ")}>
                   Suresh Kumar (Chennai)
                 </h2>
                 <p className="mt-1 font-mono text-sm font-semibold text-cyan-400">+91 98765 43210</p>
@@ -353,7 +353,7 @@ export default function Home() {
                     SIM 1 (Sales Line 1)
                   </span>
                   <span className={["rounded-md px-2.5 py-1", isDark ? "bg-white/10 text-slate-300" : "bg-white text-slate-700 shadow-xs"].join(" ")}>
-                    Commercial Shop (80 sqft)
+                    Swipe-to-AI Ready
                   </span>
                   <span className="rounded-md bg-cyan-500/20 px-2.5 py-1 font-semibold text-cyan-300">
                     Auto-WhatsApp Dispatched
@@ -362,14 +362,14 @@ export default function Home() {
               </div>
 
               {/* Status Telemetry */}
-              <div className="flex flex-col justify-between gap-3">
+              <div className="flex min-w-0 flex-col justify-between gap-3">
                 <div className={[
-                  "rounded-xl border p-3.5 text-xs",
+                  "min-w-0 rounded-xl border p-3.5 text-xs",
                   isDark ? "border-white/10 bg-white/[0.02]" : "border-slate-200 bg-slate-50",
                 ].join(" ")}>
-                  <p className={isDark ? "text-slate-400" : "text-slate-500"}>WhatsApp SpinTax Variant</p>
+                  <p className={isDark ? "text-slate-400" : "text-slate-500"}>Multi-Language WhatsApp Bot</p>
                   <p className={["mt-1 font-mono font-medium truncate", isDark ? "text-slate-200" : "text-slate-800"].join(" ")}>
-                    வணக்கம் Suresh! உங்கள் ATM விண்ணப்ப விவரங்கள்...
+                    Hi Suresh! Reply 1-5 for Tamil, EN, HI, KN, TE...
                   </p>
                 </div>
                 <div className={[
@@ -580,11 +580,118 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Pricing Section */}
+      <section id="pricing" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
+        <div className="text-center">
+          <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-400">SaaS Plans</p>
+          <h2 className="mt-3 text-2xl font-black tracking-tight sm:text-4xl md:text-5xl">
+            Simple Pricing For Growing Sales Teams
+          </h2>
+          <p className={["mx-auto mt-3 max-w-2xl text-sm sm:text-base", isDark ? "text-slate-400" : "text-slate-600"].join(" ")}>
+            Start free with your isolated workspace, connect Android phones &amp; WhatsApp, and upgrade anytime.
+          </p>
+        </div>
+
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
+          {[
+            {
+              name: "Free Starter",
+              price: "₹0",
+              sub: "/month · $0 USD",
+              highlight: false,
+              features: [
+                "Up to 2 Team Members",
+                "1 WhatsApp Sender Device",
+                "250 Monthly Leads",
+                "Android Call Tracker App",
+              ],
+              cta: "Start Free",
+            },
+            {
+              name: "Growth Pro",
+              price: "₹1,999",
+              sub: "/month · $29 USD",
+              highlight: true,
+              features: [
+                "Up to 10 Team Members",
+                "3 WhatsApp Sender Devices",
+                "2,500 Monthly Leads",
+                "15m-60m SLA Auto-Reassign & Sheets Sync",
+              ],
+              cta: "Start 14-Day Trial",
+            },
+            {
+              name: "Business / Agency",
+              price: "₹4,999",
+              sub: "/month · $69 USD",
+              highlight: false,
+              features: [
+                "Unlimited Team Members",
+                "10 WhatsApp Sender Devices",
+                "15,000 Monthly Leads",
+                "AI Voice Agent Handoff & Priority Support",
+              ],
+              cta: "Launch Agency",
+            },
+          ].map((tier) => (
+            <div
+              key={tier.name}
+              className={[
+                "flex flex-col justify-between rounded-2xl border p-6 sm:p-7 transition-all",
+                tier.highlight
+                  ? isDark
+                    ? "border-cyan-400/50 bg-cyan-950/25 shadow-[0_0_40px_rgba(34,211,238,0.12)]"
+                    : "border-cyan-500 bg-cyan-50/70 shadow-lg"
+                  : isDark
+                    ? "border-white/10 bg-white/[0.02]"
+                    : "border-slate-200 bg-white shadow-xs",
+              ].join(" ")}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-lg font-bold">{tier.name}</h3>
+                  {tier.highlight && (
+                    <span className="rounded-full bg-cyan-400 px-2.5 py-0.5 text-[10px] font-black uppercase text-slate-950">
+                      Popular
+                    </span>
+                  )}
+                </div>
+                <div className="mt-4 flex items-baseline gap-2">
+                  <span className="text-3xl font-black sm:text-4xl">{tier.price}</span>
+                  <span className={["text-xs", isDark ? "text-slate-400" : "text-slate-500"].join(" ")}>{tier.sub}</span>
+                </div>
+                <ul className="mt-6 space-y-2.5 text-xs sm:text-sm">
+                  {tier.features.map((feat) => (
+                    <li key={feat} className="flex items-start gap-2">
+                      <span className="text-emerald-400 font-bold">✓</span>
+                      <span className={isDark ? "text-slate-300" : "text-slate-700"}>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <Link
+                href="/register"
+                className={[
+                  "mt-7 flex h-11 items-center justify-center rounded-xl text-xs font-bold transition",
+                  tier.highlight
+                    ? "bg-cyan-400 text-slate-950 hover:bg-cyan-300"
+                    : isDark
+                      ? "border border-white/15 bg-white/5 text-white hover:bg-white/10"
+                      : "border border-slate-300 bg-slate-50 text-slate-900 hover:bg-slate-100",
+                ].join(" ")}
+              >
+                {tier.cta} →
+              </Link>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Call to Action Banner */}
-      <section id="workflow" className="mx-auto max-w-7xl px-6 py-20">
+      <section id="workflow" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
         <div
           className={[
-            "relative overflow-hidden rounded-[36px] border p-10 text-center md:p-16 backdrop-blur-2xl transition-all",
+            "relative overflow-hidden rounded-2xl border p-6 text-center sm:rounded-[36px] sm:p-10 md:p-16 backdrop-blur-2xl transition-all",
             isDark
               ? "border-cyan-400/30 bg-gradient-to-br from-cyan-400/[0.1] via-indigo-950/20 to-black/60 shadow-[0_0_50px_rgba(34,211,238,0.15)]"
               : "border-cyan-300 bg-gradient-to-br from-cyan-50 via-white to-indigo-50 shadow-xl",
@@ -631,8 +738,8 @@ export default function Home() {
           isDark ? "border-white/10 bg-[#04060b]" : "border-slate-200 bg-white",
         ].join(" ")}
       >
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-6 md:flex-row">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 text-center sm:px-6 md:flex-row md:text-left">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
             <span
               className={[
                 "grid h-8 w-8 place-items-center rounded-lg text-xs font-black",
@@ -643,7 +750,7 @@ export default function Home() {
             </span>
             <span className="text-sm font-extrabold tracking-wider">MAKT CRM</span>
             <span className={["text-xs", isDark ? "text-slate-500" : "text-slate-400"].join(" ")}>
-              — Multi-Tenant SaaS Telecalling Platform
+              Multi-Tenant SaaS Telecalling Platform
             </span>
           </div>
 
@@ -651,16 +758,16 @@ export default function Home() {
             &copy; 2026 MAKT Automation CRM. All rights reserved.
           </p>
 
-          <div className="flex items-center gap-5 text-xs font-semibold">
+          <div className="flex flex-wrap items-center justify-center gap-5 text-xs font-semibold">
             <Link href="/register" className={isDark ? "text-cyan-300 hover:text-white" : "text-cyan-600 hover:text-cyan-700"}>
               Create Organization
             </Link>
             <Link href="/login" className={isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-950"}>
               Sign In
             </Link>
-            <Link href="/f/gF2yP8qSsRy0TiBKDK87f85a" className={isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-950"}>
-              Public Form Demo
-            </Link>
+            <a href="#pricing" className={isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-950"}>
+              Pricing
+            </a>
           </div>
         </div>
       </footer>
