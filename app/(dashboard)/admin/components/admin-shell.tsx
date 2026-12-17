@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logoutAction } from "@/app/lib/auth-actions";
+import { ThemeToggle } from "@/app/components/theme-toggle";
 import { CallCenterLiveSync } from "../../components/call-center-live-sync";
 import { IncomingCallPopup } from "./incoming-call-popup";
 import { WhatsAppStatusPopup } from "./whatsapp-status-popup";
@@ -297,6 +298,7 @@ export function AdminShell({ children, user, org, orgRole, availabilityStatus }:
                 </p>
               </div>
               <div className="flex items-center gap-3">
+                <ThemeToggle />
                 <AgentAvailabilityPill initialStatus={availabilityStatus || "ONLINE"} />
                 <div className="grid h-10 w-10 place-items-center rounded-lg border border-white/10 bg-white/10 text-sm font-bold lg:hidden">
                   {initials}

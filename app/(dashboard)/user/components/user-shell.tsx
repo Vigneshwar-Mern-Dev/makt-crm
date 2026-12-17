@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logoutAction } from "@/app/lib/auth-actions";
+import { ThemeToggle } from "@/app/components/theme-toggle";
 import { AgentAvailabilityPill } from "@/app/(dashboard)/admin/components/agent-availability-pill";
 import { CallCenterLiveSync } from "../../components/call-center-live-sync";
 import { UserCallPopup } from "./user-call-popup";
@@ -304,6 +305,7 @@ export function UserShell({ children, user, org, availabilityStatus, workload }:
                 </p>
               </div>
               <div className="flex items-center gap-3">
+                <ThemeToggle />
                 <AgentAvailabilityPill
                   initialStatus={
                     availabilityStatus === "BUSY" || availabilityStatus === "OFFLINE"
