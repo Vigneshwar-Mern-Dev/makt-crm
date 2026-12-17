@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/app/lib/db";
+import { getOrgGovernance } from "@/app/lib/org-governance";
 import { requireOrgRole, requireOrgUser } from "@/app/lib/org-session";
 import {
   fetchVoiceAgentCallResults,
@@ -26,12 +27,12 @@ function nowIstIso(): string {
 
 export async function isVoiceAgentEnabledForOrg(
   org: { id: string; slug: string },
-  user?: { isSuperAdmin?: boolean },
+  _user?: { isSuperAdmin?: boolean },
 ): Promise<boolean> {
-  if (user?.isSuperAdmin) return true;
   const configuredOrgId = (process.env.VOICE_AGENT_ORG_ID || "").trim();
-  if (configuredOrgId) return org.id === configuredOrgId;
-  return org.slug === "makt-solutions-pvt-ltd";
+  if (configuredOrgId && org.id === configuredOrgId) return true;
+  const gov = await getOrgGovernance(org.id, org.slug);
+  return gov.voiceAgentEnabled;
 }
 
 export async function toggleVoiceAgentSchedulerAction(action: "start" | "stop") {
