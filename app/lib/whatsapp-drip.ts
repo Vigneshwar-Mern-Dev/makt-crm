@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "./db";
+import { getOrgBrandName, isAtmFranchiseOrg } from "./org-branding";
 import { queueWhatsAppMessage } from "./whatsapp-lifecycle";
 
 const DRIP_TEMPLATE = `{வணக்கம்|ஹலோ|Hi} {{name}}! 🙏
@@ -45,6 +46,7 @@ export async function runWhatsAppDripReengagement(organizationId?: string): Prom
     },
     include: {
       account: true,
+      organization: { select: { name: true, slug: true } },
     },
     take: 50, // Safe batch limit per drip cycle
   });
@@ -110,13 +112,19 @@ export async function runWhatsAppDripReengagement(organizationId?: string): Prom
       continue;
     }
 
+    const isAtmOrg = isAtmFranchiseOrg(lead.organization);
+    const brandName = getOrgBrandName(lead.organization);
+    const dripMessage = isAtmOrg
+      ? DRIP_TEMPLATE
+      : `{Hi|Hello} {{name}}! 🙏\n\nJust following up from *${brandName}* regarding your earlier call. If you still need assistance, please fill in your quick details here so our team can help you right away:\n\n{{formLink}}`;
+
     // Queue the drip reminder
     try {
       const queueRes = await queueWhatsAppMessage({
         accountId,
         phone: lead.phone,
         displayName: lead.displayName || "Customer",
-        message: DRIP_TEMPLATE,
+        message: dripMessage,
         callLeadId: callLead?.id,
         organizationId: lead.organizationId,
         source: "drip_followup_24h",

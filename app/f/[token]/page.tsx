@@ -2,6 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import {
+  getFormBrandAction,
   getFormLanguageAction,
   markFormOpenedAction,
   markFormStartedAction,
@@ -158,8 +159,16 @@ export default function LeadFormPage({ params }: { params: Promise<{ token: stri
 
   const t = translations[lang];
 
+  const [brandInfo, setBrandInfo] = useState<{ brandName: string; isAtm: boolean }>({
+    brandName: "ATM Franchise",
+    isAtm: true,
+  });
+
   useEffect(() => {
     markFormOpenedAction(resolvedParams.token).catch(() => {});
+    getFormBrandAction(resolvedParams.token)
+      .then((info) => setBrandInfo(info))
+      .catch(() => {});
     const paramLang =
       typeof window !== "undefined"
         ? (new URLSearchParams(window.location.search).get("lang")?.toLowerCase() as Lang | null)
@@ -277,11 +286,11 @@ export default function LeadFormPage({ params }: { params: Promise<{ token: stri
 
       <div className="mb-8">
         <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-500/20 text-xs font-bold text-cyan-400">
-          ATM
+          {brandInfo.isAtm ? "ATM" : brandInfo.brandName.slice(0, 3).toUpperCase()}
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-white">{t.title}</h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-400">
-          {t.subtitle}
+          {brandInfo.isAtm ? t.subtitle : t.subtitle.replace(/ATM Franchise/gi, brandInfo.brandName)}
         </p>
       </div>
 

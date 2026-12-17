@@ -8,6 +8,7 @@ import { syncCallLeadToSheetBackground } from "@/app/lib/call-lead-actions";
 import { queueWhatsAppMessage } from "@/app/lib/whatsapp-lifecycle";
 import { consumeRateLimit, rateLimitKey } from "@/app/lib/rate-limit";
 import { getClientIpFromHeaders } from "@/app/lib/request-ip";
+import { getOrgBrandName, isAtmFranchiseOrg } from "@/app/lib/org-branding";
 
 const PROPERTY_TYPES = new Set(["OWN", "RENTAL"]);
 const FORM_TOKEN_MIN_LENGTH = 16;
@@ -448,6 +449,44 @@ export async function getFormLanguageAction(rawToken: string): Promise<"ta" | "e
   }
 }
 
+export async function getFormBrandAction(
+  rawToken: string
+): Promise<{ brandName: string; isAtm: boolean }> {
+  const token = rawToken.trim();
+  if (!token) {
+    return { brandName: "ATM Franchise", isAtm: true };
+  }
+  try {
+    const context = await resolveFormContext(token);
+    if (!context) {
+      return { brandName: "ATM Franchise", isAtm: true };
+    }
+
+    let org: { name: string | null; slug: string | null } | null = null;
+    if (context.queueItem?.accountId) {
+      const account = await db.whatsAppAccount.findUnique({
+        where: { id: context.queueItem.accountId },
+        select: { organization: { select: { name: true, slug: true } } },
+      });
+      org = account?.organization ?? null;
+    }
+
+    if (!org) {
+      const lead = await db.whatsAppLead.findUnique({
+        where: { id: context.whatsappLead.id },
+        select: { organization: { select: { name: true, slug: true } } },
+      });
+      org = lead?.organization ?? null;
+    }
+
+    const isAtm = isAtmFranchiseOrg(org);
+    const brandName = getOrgBrandName(org);
+    return { brandName, isAtm };
+  } catch {
+    return { brandName: "ATM Franchise", isAtm: true };
+  }
+}
+
 export async function submitFormAction(token: string, formData: FormData) {
   if (!isValidFormToken(token)) {
     return { ok: false, error: "This form link is invalid or expired." };
@@ -649,11 +688,25 @@ export async function submitFormAction(token: string, formData: FormData) {
       }))?.id;
 
     if (confirmationAccount) {
+      const targetOrgId = currentLead?.organizationId ?? resolvedOrgId ?? null;
+      const org = targetOrgId
+        ? await db.organization.findUnique({
+            where: { id: targetOrgId },
+            select: { name: true, slug: true },
+          })
+        : null;
+      const isAtm = isAtmFranchiseOrg(org);
+      const brandName = getOrgBrandName(org);
+
+      const confirmationMessage = isAtm
+        ? `{வணக்கம்|ஹலோ|Hello} ${name}! 🙏\n\nஉங்கள் ATM Franchise விண்ணப்பம் மற்றும் இட விவரங்கள் (${city}) பெறப்பட்டது.\n\nஎங்கள் ATM Franchise நிபுணர் விரைவில் உங்களை தொடர்புகொள்வர்.\n\nநன்றி,\nATM Franchise Team`
+        : `{Hello|Hi|Namaste} ${name}! 🙏\n\nThank you for submitting your details (${city}) to *${brandName}*.\n\nOur team has received your information and will contact you shortly.\n\nBest regards,\n${brandName} Team`;
+
       await queueWhatsAppMessage({
         accountId: confirmationAccount,
         phone: context.phone,
         displayName: name,
-        message: `{வணக்கம்|ஹலோ|Hello} ${name}! 🙏\n\nஉங்கள் ATM Franchise விண்ணப்பம் மற்றும் இட விவரங்கள் (${city}) பெறப்பட்டது.\n\nஎங்கள் ATM Franchise நிபுணர் விரைவில் உங்களை தொடர்புகொள்வர்.\n\nநன்றி,\nATM Franchise Team`,
+        message: confirmationMessage,
         callLeadId,
         source: "form_submission_confirmation",
         allowAfterSubmit: true,
