@@ -734,40 +734,140 @@ export default function Home() {
       {/* Footer */}
       <footer
         className={[
-          "border-t py-12 transition-colors",
+          "border-t pt-14 pb-8 transition-colors",
           isDark ? "border-white/10 bg-[#04060b]" : "border-slate-200 bg-white",
         ].join(" ")}
       >
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 text-center sm:px-6 md:flex-row md:text-left">
-          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
-            <span
-              className={[
-                "grid h-8 w-8 place-items-center rounded-lg text-xs font-black",
-                isDark ? "bg-cyan-400 text-slate-950" : "bg-cyan-600 text-white",
-              ].join(" ")}
-            >
-              MA
-            </span>
-            <span className="text-sm font-extrabold tracking-wider">MAKT CRM</span>
-            <span className={["text-xs", isDark ? "text-slate-500" : "text-slate-400"].join(" ")}>
-              Multi-Tenant SaaS Telecalling Platform
-            </span>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+            {/* Brand & Status */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <span
+                  className={[
+                    "grid h-9 w-9 place-items-center rounded-xl text-xs font-black",
+                    isDark ? "bg-cyan-400 text-slate-950" : "bg-cyan-600 text-white",
+                  ].join(" ")}
+                >
+                  MA
+                </span>
+                <div>
+                  <p className="text-sm font-extrabold tracking-wider">MAKT CRM</p>
+                  <p className={["text-[11px]", isDark ? "text-slate-400" : "text-slate-500"].join(" ")}>
+                    Multi-Tenant SaaS Platform
+                  </p>
+                </div>
+              </div>
+              <p className={["text-xs leading-relaxed", isDark ? "text-slate-400" : "text-slate-600"].join(" ")}>
+                Real-time Android call tracking, 5-language WhatsApp automation, AI Voice Agent handoff, and Google Sheets sync in one isolated workspace.
+              </p>
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span>All Systems Operational</span>
+              </div>
+            </div>
+
+            {/* Platform */}
+            <div>
+              <h3 className={["text-xs font-bold uppercase tracking-widest", isDark ? "text-slate-200" : "text-slate-900"].join(" ")}>
+                Platform
+              </h3>
+              <ul className="mt-4 space-y-2.5 text-xs">
+                {[
+                  { label: "Features & Capabilities", href: "#features" },
+                  { label: "Multi-Tenant Architecture", href: "#architecture" },
+                  { label: "Live SLA & Performance", href: "#metrics" },
+                  { label: "Plans & Pricing", href: "#pricing" },
+                ].map((item) => (
+                  <li key={item.label}>
+                    <a
+                      href={item.href}
+                      className={["transition", isDark ? "text-slate-400 hover:text-cyan-300" : "text-slate-600 hover:text-cyan-700"].join(" ")}
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Integrations */}
+            <div>
+              <h3 className={["text-xs font-bold uppercase tracking-widest", isDark ? "text-slate-200" : "text-slate-900"].join(" ")}>
+                Integrations
+              </h3>
+              <ul className="mt-4 space-y-2.5 text-xs">
+                <li>
+                  <a
+                    href="/downloads/makt-tracker.apk"
+                    download="makt-tracker.apk"
+                    className={["transition", isDark ? "text-slate-400 hover:text-cyan-300" : "text-slate-600 hover:text-cyan-700"].join(" ")}
+                  >
+                    Android Call Tracker APK (v4.1)
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#features"
+                    className={["transition", isDark ? "text-slate-400 hover:text-cyan-300" : "text-slate-600 hover:text-cyan-700"].join(" ")}
+                  >
+                    5-Language WhatsApp Bot
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#pricing"
+                    className={["transition", isDark ? "text-slate-400 hover:text-cyan-300" : "text-slate-600 hover:text-cyan-700"].join(" ")}
+                  >
+                    AI Voice Agent Handoff
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#architecture"
+                    className={["transition", isDark ? "text-slate-400 hover:text-cyan-300" : "text-slate-600 hover:text-cyan-700"].join(" ")}
+                  >
+                    Google Sheets Two-Way Sync
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Get Started */}
+            <div>
+              <h3 className={["text-xs font-bold uppercase tracking-widest", isDark ? "text-slate-200" : "text-slate-900"].join(" ")}>
+                Get Started
+              </h3>
+              <ul className="mt-4 space-y-2.5 text-xs">
+                <li>
+                  <Link href="/register" className={isDark ? "font-semibold text-cyan-300 hover:text-white" : "font-semibold text-cyan-700 hover:text-cyan-900"}>
+                    Create Free Organization →
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/login" className={isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-950"}>
+                    Sign In to Console
+                  </Link>
+                </li>
+                <li>
+                  <a href="mailto:support@planle.com" className={isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-950"}>
+                    support@planle.com
+                  </a>
+                </li>
+              </ul>
+            </div>
           </div>
 
-          <p className={["text-xs", isDark ? "text-slate-500" : "text-slate-500"].join(" ")}>
-            &copy; 2026 MAKT Automation CRM. All rights reserved.
-          </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-5 text-xs font-semibold">
-            <Link href="/register" className={isDark ? "text-cyan-300 hover:text-white" : "text-cyan-600 hover:text-cyan-700"}>
-              Create Organization
-            </Link>
-            <Link href="/login" className={isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-950"}>
-              Sign In
-            </Link>
-            <a href="#pricing" className={isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-950"}>
-              Pricing
-            </a>
+          <div
+            className={[
+              "mt-10 flex flex-col items-center justify-between gap-4 border-t pt-6 text-center text-xs sm:flex-row sm:text-left",
+              isDark ? "border-white/10 text-slate-500" : "border-slate-200 text-slate-500",
+            ].join(" ")}
+          >
+            <p>&copy; 2026 MAKT Automation CRM. All rights reserved.</p>
+            <p className="font-mono text-[11px]">
+              Multi-Tenant Isolated · SSL &amp; AES Protected
+            </p>
           </div>
         </div>
       </footer>
